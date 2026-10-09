@@ -170,10 +170,6 @@ export function RegisterPage() {
         <div className="rounded-xl bg-success-soft px-4 py-3.5 text-[13px] leading-relaxed text-success-ink">
           {info}
         </div>
-        <p className="mt-4 text-[13px] leading-relaxed text-ink-soft">
-          Geliştirme modunda e-posta gönderimi kapalıysa doğrulama bağlantısı
-          sunucudaki <code className="rounded bg-surface-2 px-1 py-0.5 text-[11.5px]">server/outbox</code> klasörüne yazılır.
-        </p>
         <a
           href="#/login"
           className="mt-5 flex h-10 items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition-colors hover:bg-brand-strong"
