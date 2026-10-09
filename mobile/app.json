@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Quby.si",
+    "slug": "quby-si",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F8F9FC",
+    "splash": {
+      "backgroundColor": "#7567F8",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "bundleIdentifier": "si.quby.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "si.quby.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#7567F8"
+      },
+      "permissions": ["RECORD_AUDIO"],
+      "blockedPermissions": []
+    },
+    "extra": {
+      "apiUrl": "https://quby.si"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

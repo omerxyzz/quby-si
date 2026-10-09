@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Router } from "express";
 import { sql } from "../db.js";
 import { config } from "../config.js";
@@ -167,9 +169,9 @@ authRouter.post("/login", validate(schemas.login), async (req, res, next) => {
       logEvent("admin", "Yönetici rolü atandı", { userId: user.id, ip: req.ip, level: "alert" });
     }
     sql.run("UPDATE users SET last_login_at = ? WHERE id = ?", Date.now(), user.id);
-    createSession(res, user.id);
+    const token = createSession(res, user.id);
     logEvent("auth", "Giriş yapıldı", { userId: user.id, ip: req.ip });
-    res.json({ ok: true });
+    res.json({ ok: true, token }); // token: mobil uygulama Bearer olarak kullanır (web cookie kullanır)
   } catch (err) {
     next(err);
   }
@@ -180,6 +182,35 @@ authRouter.post("/logout", (req, res) => {
   destroySession(req, res);
   if (userId) logEvent("auth", "Çıkış yapıldı", { userId, ip: req.ip });
   res.json({ ok: true });
+});
+
+/**
+ * Kendi hesabını sil (KVKK + mağaza gereksinimi: uygulama içinden hesap silme).
+ * Onay için geçerli şifre ister; tüm veriler kaskadla ve dosyalarla birlikte silinir.
+ */
+authRouter.delete("/me", requireAuth, validate(schemas.login), (req, res) => {
+  const user = sql.get<{ id: string; password_hash: string | null }>(
+    "SELECT id, password_hash FROM users WHERE id = ?",
+    req.user!.id,
+  );
+  if (!user) {
+    res.status(404).json({ error: "Kullanıcı bulunamadı." });
+    return;
+  }
+  // Google hesabında şifre yoktur; şifreli hesaplarda şifre doğrulanır.
+  if (user.password_hash && !verifyPassword(res.locals.data.password, user.password_hash)) {
+    res.status(401).json({ error: "Şifre hatalı; silme onayı için doğru şifreni gir." });
+    return;
+  }
+  destroySession(req, res);
+  sql.run("DELETE FROM users WHERE id = ?", user.id);
+  try {
+    fs.rmSync(path.join(config.uploadsDir, user.id), { recursive: true, force: true });
+  } catch {
+    /* klasör yoksa sorun değil */
+  }
+  logEvent("auth", "Hesap kendi isteğiyle silindi (KVKK)", { userId: user.id, ip: req.ip, level: "alert" });
+  res.json({ ok: true, message: "Hesabın ve tüm verilerin silindi." });
 });
 
 authRouter.post("/logout-all", requireAuth, (req, res) => {

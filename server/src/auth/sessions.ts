@@ -62,20 +62,22 @@ export function createSession(res: Response, userId: string): string {
     Date.now(),
   );
   setSessionCookie(res, token);
-  return id;
+  return token;
 }
 
 export function destroySession(req: Request, res: Response) {
-  const token = parseCookies(req.headers.cookie)[config.session.cookieName];
+  const bearer = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+  const token = bearer || parseCookies(req.headers.cookie)[config.session.cookieName];
   if (token) {
     sql.run("DELETE FROM sessions WHERE token_hash = ?", tokenHash(token));
   }
   clearSessionCookie(res);
 }
 
-/** Cookie'deki oturumu doğrular ve req.user'ı doldurur. */
+/** Cookie VEYA Authorization: Bearer başlığındaki oturumu doğrular (mobil uygulama için). */
 export function attachUser(req: Request, _res: Response, next: NextFunction) {
-  const token = parseCookies(req.headers.cookie)[config.session.cookieName];
+  const bearer = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+  const token = bearer || parseCookies(req.headers.cookie)[config.session.cookieName];
   if (!token) return next();
   const row = sql.get<{ user_id: string }>(
     `SELECT s.user_id FROM sessions s
