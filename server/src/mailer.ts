@@ -19,7 +19,60 @@ if (config.smtp.enabled) {
   });
 }
 
+/** "Ad <eposta>" biçimini ayrıştırır. */
+function parseFrom(from: string): { name: string; email: string } {
+  const m = from.match(/^(.*?)\s*<([^>]+)>\s*$/);
+  if (m) return { name: m[1].trim() || "Quby.si", email: m[2].trim() };
+  return { name: "Quby.si", email: from.trim() };
+}
+
+/**
+ * Brevo HTTP e-posta API'si — Railway gibi SMTP portlarını kapalı
+ * platformlardan gönderim için. BREVO_API_KEY tanımlıysa SMTP yerine kullanılır.
+ */
+async function sendViaBrevo(to: string, subject: string, html: string): Promise<void> {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) throw new Error("BREVO_API_KEY tanımlı değil");
+  const sender = parseFrom(config.smtp.from);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`Brevo ${res.status}: ${body.slice(0, 150)}`);
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function sendMail(to: string, subject: string, html: string): Promise<void> {
+  // 1) Brevo HTTP API (BREVO_API_KEY varsa — SMTP kapalı platformlarda tercih edilen yol)
+  if (process.env.BREVO_API_KEY) {
+    try {
+      await sendViaBrevo(to, subject, html);
+      return;
+    } catch (err) {
+      console.error("[brevo] gönderim başarısız, SMTP/outbox'a düşülüyor:", err instanceof Error ? err.message : err);
+      logEvent("smtp", "Brevo ile gonderim basarisiz", {
+        level: "warn",
+        meta: { to: "kayitli", hata: (err instanceof Error ? err.message : String(err)).slice(0, 200) },
+      });
+    }
+  }
+
+  // 2) Klasik SMTP (yerel geliştirmede ve izin veren platformlarda)
   if (transporter) {
     try {
       await transporter.sendMail({ from: config.smtp.from, to, subject, html });
