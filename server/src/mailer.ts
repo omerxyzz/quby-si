@@ -11,7 +11,11 @@ if (config.smtp.enabled) {
     host: config.smtp.host,
     port: config.smtp.port,
     secure: config.smtp.port === 465,
+    requireTLS: config.smtp.port === 587,
     auth: { user: config.smtp.user, pass: config.smtp.pass },
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 20_000,
   });
 }
 
@@ -28,7 +32,11 @@ export async function sendMail(to: string, subject: string, html: string): Promi
       );
       logEvent("smtp", "E-posta gonderimi basarisiz (outbox yedegi)", {
         level: "warn",
-        meta: { to: "kayitli", subject },
+        meta: {
+          to: "kayitli",
+          subject,
+          hata: (err instanceof Error ? err.message : String(err)).slice(0, 200),
+        },
       });
     }
   }
