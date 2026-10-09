@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../lib/api";
+import { track } from "../../lib/analytics";
 import { useAuth } from "../../auth/AuthContext";
 import { useI18n } from "../../i18n";
 import { LanguageSwitcher } from "../../i18n/LanguageSwitcher";
@@ -159,9 +160,11 @@ export function RegisterPage() {
       setError("Şifre en az 8 karakter olmalı ve bir rakam içermeli.");
       return;
     }
+    track("register_start");
     setBusy(true);
     try {
       const message = await register(name, email, password);
+      track("register_success");
       setInfo(message);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt başarısız.");

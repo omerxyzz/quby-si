@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { api } from "../lib/api";
+import { AnalyticsPanel } from "./admin/AnalyticsPanel";
 import { useI18n } from "../i18n";
 import { PageHeader } from "../components/ui/PageHeader";
 import { MetricCard } from "../components/ui/MetricCard";
@@ -124,6 +125,8 @@ export function AdminPage() {
 
   return (
     <div className="space-y-6">
+      <AnalyticsPanel />
+
       <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
 
       {error && (

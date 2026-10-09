@@ -18,6 +18,7 @@ import { adminRouter } from "./routes/admin.routes.js";
 import { aiRouter } from "./routes/ai.routes.js";
 import { cardsRouter } from "./routes/cards.routes.js";
 import { notificationsRouter } from "./routes/notifications.routes.js";
+import { analyticsRouter } from "./routes/analytics.routes.js";
 import { localizeHtml } from "./seo.js";
 
 export function buildApp() {
@@ -56,6 +57,8 @@ export function buildApp() {
   // Cross-origin istekler bu başlığı preflight olmadan set edemez (CORS politikası yok).
   app.use("/api", (req: Request, res: Response, next: NextFunction) => {
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+    // Analitik toplayıcı: sendBeacon özel başlık gönderemez; kendi limitiyle korunur.
+    if (req.path === "/analytics/track") return next();
     if (req.headers["x-requested-with"] === "fetch") return next();
     res.status(403).json({ error: "Geçersiz istek başlığı (CSRF koruması)." });
   });
@@ -93,6 +96,7 @@ export function buildApp() {
   app.post("/api/auth/resend", authLimit(3, 60 * 60 * 1000, "Doğrulama e-postası çok sık istendi. Bir saat sonra tekrar dene."));
   app.post("/api/auth/forgot", authLimit(5, 60 * 60 * 1000, "Şifre sıfırlama çok sık istendi. Bir saat sonra tekrar dene."));
   app.post("/api/inbox", authLimit(30, 60 * 60 * 1000, "Çok fazla yükleme. Biraz bekleyip tekrar dene."));
+  app.post("/api/analytics/track", authLimit(240, 5 * 60 * 1000, "Çok fazla istek."));
 
   app.use(attachUser);
 
@@ -110,6 +114,7 @@ export function buildApp() {
   app.use("/api/ai", authLimit(30, 5 * 60 * 1000, "AI istekleri çok sık. Biraz bekleyip tekrar dene."), aiRouter);
   app.use("/api/cards", cardsRouter);
   app.use("/api/notifications", notificationsRouter);
+  app.use("/api/analytics", analyticsRouter);
 
   app.use("/api", (_req: Request, res: Response) => {
     res.status(404).json({ error: "Böyle bir uç nokta yok." });

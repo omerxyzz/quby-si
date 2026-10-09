@@ -190,6 +190,30 @@ CREATE TABLE IF NOT EXISTS study_cards_items (
   position INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_cards_items_card ON study_cards_items(card_id, position);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,
+  vid TEXT NOT NULL,
+  sid TEXT NOT NULL,
+  uid TEXT,
+  type TEXT NOT NULL,
+  path TEXT,
+  referrer TEXT,
+  utm_source TEXT,
+  utm_medium TEXT,
+  utm_campaign TEXT,
+  lang TEXT,
+  device TEXT,
+  browser TEXT,
+  os TEXT,
+  screen_w INTEGER,
+  duration_ms INTEGER,
+  meta TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ae_ts ON analytics_events(ts);
+CREATE INDEX IF NOT EXISTS idx_ae_type_ts ON analytics_events(type, ts);
+CREATE INDEX IF NOT EXISTS idx_ae_sid ON analytics_events(sid);
 `);
 
 // Eski şemadan güncelleme (şifreli sürüme geçiş): eksik kolonları ekle.

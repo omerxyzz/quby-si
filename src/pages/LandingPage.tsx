@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   CalendarDays,
   Camera,
@@ -14,6 +15,7 @@ import { cn } from "../lib/utils";
 import { useI18n } from "../i18n";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { Logo } from "../components/ui/Logo";
+import { track } from "../lib/analytics";
 
 const FEATURES = [
   { icon: CalendarDays, titleKey: "landing.f1.title", textKey: "landing.f1.text", tone: "bg-brand-soft text-brand-ink" },
@@ -85,6 +87,22 @@ const PLANS: PlanDef[] = [
 export function LandingPage() {
   const { t } = useI18n();
 
+  // Fiyatlandırma bölümü ilk kez göründüğünde bir kez say.
+  useEffect(() => {
+    const el = document.querySelector("#pricing");
+    if (!el) return;
+    let seen = false;
+    const obs = new IntersectionObserver((entries) => {
+      if (!seen && entries.some((e) => e.isIntersecting)) {
+        seen = true;
+        track("pricing_view");
+        obs.disconnect();
+      }
+    }, { threshold: 0.4 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   return (
     <div className="min-h-screen bg-canvas">
       {/* Üst çubuk */}
@@ -131,6 +149,7 @@ export function LandingPage() {
             <a
               href="#/register"
               className="inline-flex h-12 items-center rounded-2xl bg-brand px-7 text-[15px] font-semibold text-white shadow-soft transition-all hover:bg-brand-strong"
+            onClick={() => track("cta_click", "hero")}
             >
               {t("landing.ctaStart")}
             </a>

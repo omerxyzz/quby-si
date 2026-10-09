@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "../lib/api";
+import { track, identifyUser } from "../lib/analytics";
 import type { AuthConfig, User } from "../lib/types";
 
 interface AuthState {
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const data = await api.get<{ user: User }>("/auth/me");
       setUser(data.user);
+      identifyUser(data.user?.id ?? null);
     } catch {
       setUser(null);
     }
@@ -64,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     await api.post("/auth/login", { email, password });
+    track("login_success");
     await refresh();
   }, [refresh]);
 

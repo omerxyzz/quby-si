@@ -3,6 +3,7 @@ import { Camera, LayoutGrid, List, Maximize2, Plus, Search, Trash2, X } from "lu
 import { cn } from "../lib/utils";
 import { api } from "../lib/api";
 import { useDataRefresh } from "../lib/refresh";
+import { track } from "../lib/analytics";
 import { useI18n } from "../i18n";
 import type { Note, CategoryId } from "../lib/types";
 import { PageHeader } from "../components/ui/PageHeader";

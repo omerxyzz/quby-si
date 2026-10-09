@@ -9,6 +9,7 @@ import { VoicePlanModal } from "../voice/VoicePlanModal";
 import { OnboardingTour } from "../onboarding/OnboardingTour";
 import { VOICE_PLAN_OPEN } from "../../lib/voicePlan";
 import { ONBOARDING_OPEN, isTourDone, markTourDone } from "../../lib/onboarding";
+import { track } from "../../lib/analytics";
 import { useAuth } from "../../auth/AuthContext";
 
 export function AppShell({
@@ -30,7 +31,10 @@ export function AppShell({
   const { user } = useAuth();
 
   useEffect(() => {
-    const open = () => setVoiceOpen(true);
+    const open = () => {
+      setVoiceOpen(true);
+      track("voice_open");
+    };
     window.addEventListener(VOICE_PLAN_OPEN, open);
     return () => window.removeEventListener(VOICE_PLAN_OPEN, open);
   }, []);

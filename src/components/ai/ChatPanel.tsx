@@ -16,6 +16,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../auth/AuthContext";
 import { useI18n } from "../../i18n";
 import { notifyDataChanged } from "../../lib/refresh";
+import { track } from "../../lib/analytics";
 
 interface ChatAction {
   type: "task" | "event" | "note";
@@ -139,7 +140,10 @@ export function ChatPanel() {
         type="button"
         aria-label={t("ai.chat")}
         title={t("ai.chatTitle")}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) track("chat_open");
+          setOpen((o) => !o);
+        }}
         className={cn(
           "fixed bottom-20 right-5 z-40 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-accent-blue p-3.5 text-white shadow-lift transition-transform hover:scale-105 lg:bottom-6 lg:right-6",
           open && "hidden",

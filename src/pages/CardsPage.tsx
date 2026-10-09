@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { api } from "../lib/api";
+import { track } from "../lib/analytics";
 import { useI18n } from "../i18n";
 import { PageHeader } from "../components/ui/PageHeader";
 import { SecondaryButton } from "../components/ui/SecondaryButton";
@@ -75,6 +76,7 @@ export function CardsPage() {
       const form = new FormData();
       form.append("file", file);
       await api.upload("/cards/generate", form);
+      track("cards_generate");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kartlar oluşturulamadı.");
