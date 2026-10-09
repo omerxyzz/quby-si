@@ -18,6 +18,7 @@ import { adminRouter } from "./routes/admin.routes.js";
 import { aiRouter } from "./routes/ai.routes.js";
 import { cardsRouter } from "./routes/cards.routes.js";
 import { notificationsRouter } from "./routes/notifications.routes.js";
+import { localizeHtml } from "./seo.js";
 
 export function buildApp() {
   const app = express();
@@ -117,8 +118,15 @@ export function buildApp() {
   // Üretimde derlenmiş frontend'i aynı origin'den servis et (tek origin = cookie/CSS basitliği).
   if (fs.existsSync(config.frontendDist)) {
     app.use(express.static(config.frontendDist, { maxAge: "1h", index: false }));
+    // /en/ ve /de/ yolları sunucu tarafında yerelleştirilmiş HTML alır (SEO).
     app.get(/^(?!\/api).*/, (_req: Request, res: Response) => {
-      res.sendFile(path.join(config.frontendDist, "index.html"));
+      const indexPath = path.join(config.frontendDist, "index.html");
+      let html = fs.readFileSync(indexPath, "utf8");
+      const langMatch = _req.path.toLowerCase().match(/^\/(en|de)(\/|$)/);
+      if (langMatch) {
+        html = localizeHtml(html, langMatch[1] as "en" | "de");
+      }
+      res.type("html").send(html);
     });
   }
 

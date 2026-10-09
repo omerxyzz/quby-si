@@ -12,11 +12,16 @@ export type Lang = "tr" | "en" | "de";
 const SUPPORTED: Lang[] = ["tr", "en", "de"];
 const STORAGE_KEY = "qd_lang";
 
-/** Sistem dili (tarayıcı dili) algıla; desteklenmiyorsa İngilizce. */
+/** Sistem dili (tarayıcı dili / dil yolu) algıla; desteklenmiyorsa İngilizce. */
 function detectLang(): Lang {
   try {
+    // Kullanıcının açık seçimi her şeyden önce gelir.
     const stored = localStorage.getItem(STORAGE_KEY) as Lang | null;
     if (stored && SUPPORTED.includes(stored)) return stored;
+    // Dil yolları (/en/ veya /de/) arama motoru için indekslenebilir sürümdür.
+    const path = window.location.pathname.toLowerCase();
+    if (path === "/en" || path.startsWith("/en/")) return "en";
+    if (path === "/de" || path.startsWith("/de/")) return "de";
     const nav = (navigator.languages?.[0] ?? navigator.language ?? "en").slice(0, 2).toLowerCase();
     if (nav === "tr" || nav === "de") return nav;
     return "en";
