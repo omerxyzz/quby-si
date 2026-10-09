@@ -23,6 +23,7 @@ import { isoToday, isoAddDays } from "../lib/today";
 import { timelineRange } from "../lib/timeline";
 import { openVoicePlan } from "../lib/voicePlan";
 import { useAuth } from "../auth/AuthContext";
+import { useI18n } from "../i18n";
 import { MetricCard } from "../components/ui/MetricCard";
 import { Segmented } from "../components/ui/Segmented";
 import { DayTimeline } from "../components/calendar/DayTimeline";
@@ -54,6 +55,7 @@ function formatDuration(minutes: number): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [scheduleView, setScheduleView] = useState<ScheduleView>("zaman");
   const [date, setDate] = useState(isoToday());
   const [data, setData] = useState<DashboardData | null>(null);
@@ -68,7 +70,7 @@ export function DashboardPage() {
       setData(res);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Pano yüklenemedi.");
+      setError(err instanceof Error ? err.message : t("dashboard.loadError"));
     }
   }, []);
 
@@ -99,7 +101,7 @@ export function DashboardPage() {
   const firstName = user?.name.split(" ")[0] ?? "";
   const hour = new Date().getHours();
   const greeting =
-    hour < 11 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+    hour < 11 ? t("dashboard.gMorning") : hour < 18 ? t("dashboard.gAfternoon") : t("dashboard.gEvening");
 
   const tasksTotal = data?.tasks.length ?? 0;
   const tasksDone = data?.tasks.filter((t) => t.completed).length ?? 0;
@@ -130,7 +132,7 @@ export function DashboardPage() {
             {greeting}, {firstName} 👋
           </h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Bugün kendin için güzel bir gün planla.
+            {t("page.dashboard.subtitle")}
           </p>
         </div>
         <div className="flex w-full flex-col items-end gap-1.5 sm:w-auto">
@@ -148,7 +150,7 @@ export function DashboardPage() {
             <div className="inline-flex overflow-hidden rounded-xl border border-line bg-surface shadow-card">
             <button
               type="button"
-              aria-label="Önceki gün"
+              aria-label={t("common.previousDay")}
               onClick={() => setDate(isoAddDays(-1))}
               className="grid h-8 w-8 place-items-center text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
             >
@@ -159,11 +161,11 @@ export function DashboardPage() {
               onClick={() => setDate(isoToday())}
               className="grid h-8 place-items-center border-x border-line px-3 text-[13px] font-medium text-ink transition-colors hover:bg-surface-2"
             >
-              Bugün
+              {t("common.today")}
             </button>
             <button
               type="button"
-              aria-label="Sonraki gün"
+              aria-label={t("common.nextDay")}
               onClick={() => setDate(isoAddDays(1))}
               className="grid h-8 w-8 place-items-center text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
             >
@@ -179,7 +181,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-yellow-soft bg-yellow-soft/60 px-5 py-3.5">
           <Sparkles className="h-4 w-4 shrink-0 text-yellow-ink" />
           <p className="min-w-0 flex-1 text-[13px] text-yellow-ink">
-            E-posta adresin henüz doğrulanmadı — yanlış adres girmemiş olman için doğrulaman iyi olur.
+            {t("dashboard.verifyBanner")}
           </p>
           <button
             type="button"
@@ -193,11 +195,11 @@ export function DashboardPage() {
             }}
             className="rounded-lg bg-yellow-ink/90 px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-yellow-ink"
           >
-            {resendState === "sent" ? "Gönderildi ✓" : resendState === "error" ? "Biraz bekleyip dene" : "Tekrar gönder"}
+            {resendState === "sent" ? t("dashboard.resent") : resendState === "error" ? t("dashboard.resendWait") : t("dashboard.resend")}
           </button>
           <button
             type="button"
-            aria-label="Kapat"
+            aria-label={t("common.close")}
             onClick={() => setBannerHidden(true)}
             className="text-yellow-ink/70 transition-colors hover:text-yellow-ink"
           >
@@ -211,14 +213,14 @@ export function DashboardPage() {
         <MetricCard
           icon={ListTodo}
           tone="brand"
-          label="Bugünkü görevler"
+          label={t("dashboard.tasksToday")}
           value={String(tasksTotal)}
-          support={highPriority > 0 ? `${highPriority} tanesi yüksek öncelikli` : "Hepsi planlı görünüyor"}
+          support={highPriority > 0 ? t("dashboard.highPriorityNote", { n: highPriority }) : t("dashboard.allPlanned")}
         />
         <MetricCard
           icon={CheckCircle2}
           tone="success"
-          label="Tamamlanan"
+          label={t("dashboard.done")}
           value={String(tasksDone)}
           progress={tasksTotal ? Math.round((tasksDone / tasksTotal) * 100) : 0}
           support={`${tasksTotal} görevden ${tasksDone} tamamlandı`}
@@ -226,11 +228,11 @@ export function DashboardPage() {
         <MetricCard
           icon={Timer}
           tone="yellow"
-          label="Odaklanma süresi"
+          label={t("dashboard.focus")}
           value={formatDuration(focus)}
           support={
             focus >= focusTarget
-              ? "Günlük hedefi tamamladın 🎉"
+              ? t("dashboard.goalDone")
               : `Günlük hedefe ${formatDuration(focusTarget - focus)} kaldı`
           }
         />
@@ -243,7 +245,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
               <div>
                 <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-                  Bugünün akışı
+                  {t("dashboard.scheduleTitle")}
                 </h2>
                 <p className="text-[13px] text-ink-soft">Gününü bir bakışta gör.</p>
               </div>
@@ -251,8 +253,8 @@ export function DashboardPage() {
                 value={scheduleView}
                 onChange={setScheduleView}
                 options={[
-                  { value: "liste", label: "Liste" },
-                  { value: "zaman", label: "Zaman çizelgesi" },
+                  { value: "liste", label: t("dashboard.viewList") },
+                  { value: "zaman", label: t("dashboard.viewTimeline") },
                 ]}
               />
             </div>
@@ -260,9 +262,9 @@ export function DashboardPage() {
             <div className="px-4 py-5 sm:px-5">
               {(data?.events.length ?? 0) === 0 ? (
                 <p className="py-10 text-center text-[13px] text-ink-soft">
-                  Bu gün için planlanmış etkinlik yok.{" "}
+                  {t("dashboard.noEvents")}{" "}
                   <a href="#/calendar" className="font-medium text-brand-ink hover:text-brand">
-                    Takvime ekle →
+                    {t("dashboard.addToCalendar")}
                   </a>
                 </p>
               ) : scheduleView === "zaman" ? (
@@ -311,7 +313,7 @@ export function DashboardPage() {
             <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
               <div className="flex items-center gap-2.5">
                 <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-                  Bugün tamamlanacaklar
+                  {t("dashboard.upcomingToday")}
                 </h2>
                 <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink-soft">
                   {tasksDone}/{tasksTotal}
@@ -343,7 +345,7 @@ export function DashboardPage() {
               ))}
               {tasksTotal === 0 && (
                 <li className="px-4 py-8 text-center text-[13px] text-ink-soft">
-                  Bugün için görev yok — keyfine bak ya da yukarıdan ekle.
+                  {t("dashboard.noTasksToday")}
                 </li>
               )}
             </ul>
@@ -395,7 +397,7 @@ export function DashboardPage() {
                           {event.title}
                         </span>
                         <span className="block text-[11px] text-ink-soft">
-                          {event.date === isoToday() ? "Bugün" : formatLongDate(parseISO(event.date))}
+                          {event.date === isoToday() ? t("common.today") : formatLongDate(parseISO(event.date))}
                         </span>
                       </span>
                     </li>
@@ -411,7 +413,7 @@ export function DashboardPage() {
             </p>
             <div className="mt-3 flex items-center gap-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[11.5px] text-ink-soft">Bugünkü hedefin</p>
+                <p className="text-[11.5px] text-ink-soft">{t("dashboard.dailyGoal")}</p>
                 <p className="mt-0.5 text-[15px] font-semibold leading-snug text-ink">
                   {data?.goal.total ?? 5} önemli işi tamamla.
                 </p>

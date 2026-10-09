@@ -21,11 +21,11 @@ import { useAuth } from "../../auth/AuthContext";
 import { useI18n } from "../../i18n";
 import { AREA_IDS, activeAreaFromHash, useAreaCounts } from "../../lib/areas";
 
-const TAB_ITEMS = [
-  { id: "dashboard", label: "Genel Bakış", icon: LayoutDashboard, route: "/dashboard" },
-  { id: "calendar", label: "Takvim", icon: CalendarDays, route: "/calendar" },
-  { id: "tasks", label: "Görevler", icon: ListTodo, route: "/tasks" },
-  { id: "notes", label: "Notlarım", icon: NotebookPen, route: "/notes" },
+const TAB_ITEMS: { id: string; label: string; labelKey?: string; icon: typeof LayoutDashboard; route: string }[] = [
+  { id: "dashboard", label: "Genel Bakış", labelKey: "nav.dashboard", icon: LayoutDashboard, route: "/dashboard" },
+  { id: "calendar", label: "Takvim", labelKey: "nav.calendar", icon: CalendarDays, route: "/calendar" },
+  { id: "tasks", label: "Görevler", labelKey: "nav.tasks", icon: ListTodo, route: "/tasks" },
+  { id: "notes", label: "Notlarım", labelKey: "nav.notes", icon: NotebookPen, route: "/notes" },
 ];
 
 export function MobileTabBar({
@@ -37,6 +37,7 @@ export function MobileTabBar({
   onNavigate: (route: string) => void;
   onOpenMore: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <div className="grid h-16 grid-cols-5">
@@ -62,7 +63,7 @@ export function MobileTabBar({
                   active ? "font-semibold text-brand" : "text-ink-soft",
                 )}
               >
-                {tab.label}
+                {tab.labelKey ? t(tab.labelKey) : tab.label}
               </span>
             </button>
           );
@@ -73,7 +74,7 @@ export function MobileTabBar({
           className="flex flex-col items-center justify-center gap-1"
         >
           <MoreHorizontal className="h-[20px] w-[20px] text-ink-soft" />
-          <span className="text-[10.5px] text-ink-soft">Daha</span>
+          <span className="text-[10.5px] text-ink-soft">{t("nav.more")}</span>
         </button>
       </div>
     </nav>

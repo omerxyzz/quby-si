@@ -17,6 +17,7 @@ function AuthLayout({
   subtitle: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-[400px]">
@@ -38,7 +39,7 @@ function AuthLayout({
           <div className="mt-6">{children}</div>
         </div>
         <p className="mt-5 text-center text-[11.5px] text-ink-soft">
-          Gününü sakin ve düzenli planla.
+          {t("auth.tagline")}
         </p>
       </div>
     </div>

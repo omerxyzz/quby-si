@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { api } from "../lib/api";
+import { useI18n } from "../i18n";
 import { useDataRefresh } from "../lib/refresh";
 import type { StudyOverview, Subject } from "../lib/types";
 import { WEEKDAYS_SHORT, parseISO } from "../lib/date";
@@ -41,7 +42,7 @@ function daysUntil(iso: string): number {
 }
 
 export function StudyPage() {
-  const [data, setData] = useState<StudyOverview | null>(null);
+  const { t } = useI18n();  const [data, setData] = useState<StudyOverview | null>(null);
   const [subjectModal, setSubjectModal] = useState(false);
   const [examModal, setExamModal] = useState(false);
   const [sessionSubject, setSessionSubject] = useState<Subject | null>(null);
@@ -60,8 +61,8 @@ export function StudyPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Çalışma Planım"
-        subtitle="Derslerini, hedeflerini ve çalışma zamanını düzenle."
+        title={t("page.study.title")}
+        subtitle={t("page.study.subtitle")}
         action={
           <div className="flex gap-2">
             <SecondaryButton size="sm" onClick={() => setExamModal(true)}>
@@ -80,14 +81,14 @@ export function StudyPage() {
         <MetricCard
           icon={Clock}
           tone="brand"
-          label="Bu haftaki çalışma"
+          label={t("study.thisWeek")}
           value={formatDuration(data?.weeklyMinutes ?? 0)}
           support={`${data?.sessionsDone ?? 0} oturum tamamlandı`}
         />
         <MetricCard
           icon={CheckCircle2}
           tone="success"
-          label="Tamamlanan oturum"
+          label={t("study.sessionDone")}
           value={String(data?.sessionsDone ?? 0)}
           progress={data ? Math.round((data.sessionsDone / data.goalSessions) * 100) : 0}
           support={`Haftalık hedef: ${data?.goalSessions ?? 8} oturum`}
@@ -95,9 +96,9 @@ export function StudyPage() {
         <MetricCard
           icon={CalendarClock}
           tone={nextExam && daysUntil(nextExam.exam_date) <= 3 ? "coral" : "yellow"}
-          label="Yaklaşan sınav"
+          label={t("study.examSoon")}
           value={nextExam ? `${daysUntil(nextExam.exam_date)} gün` : "—"}
-          support={nextExam ? `${nextExam.title} · ${nextExam.exam_date}` : "Planlı sınav yok"}
+          support={nextExam ? `${nextExam.title} · ${nextExam.exam_date}` : t("study.noExams")}
         />
       </div>
 
@@ -108,7 +109,7 @@ export function StudyPage() {
         </h2>
         {data && data.subjects.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-ink">Henüz ders eklemedin</p>
+            <p className="text-sm font-semibold text-ink">{t("study.emptySubjects")}</p>
             <p className="mt-1 text-[13px] text-ink-soft">
               İlk dersini ekle, çalışma hedefini belirle.
             </p>
@@ -133,9 +134,9 @@ export function StudyPage() {
         <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
           <div className="border-b border-line px-5 py-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-              Yaklaşan sınavlar
+              {t("study.examSoon")}lar
             </h2>
-            <p className="text-[13px] text-ink-soft">Hazırlığını sakin takip et.</p>
+            <p className="text-[13px] text-ink-soft">{t("study.emptyHint")}</p>
           </div>
           {data && data.exams.length > 0 ? (
             <ul className="divide-y divide-line/60 px-2 py-1.5">
@@ -180,7 +181,7 @@ export function StudyPage() {
             </ul>
           ) : (
             <p className="px-5 py-8 text-center text-[13px] text-ink-soft">
-              Yaklaşan sınav yok. Rahat bir nefes al.
+              {t("study.examSoon")} yok. Rahat bir nefes al.
             </p>
           )}
         </section>
@@ -273,6 +274,7 @@ function SubjectCard({
   onLogSession: () => void;
   onDeleted: () => void;
 }) {
+  const { t } = useI18n();
   const progress = subject.weeklyGoalMin
     ? Math.min(100, Math.round((subject.minutesThisWeek / subject.weeklyGoalMin) * 100))
     : 0;
@@ -291,7 +293,7 @@ function SubjectCard({
         </span>
         <button
           type="button"
-          aria-label="Dersi sil"
+          aria-label={t("study.deleteAria")}
           onClick={async () => {
             await api.del(`/study/subjects/${subject.id}`);
             onDeleted();
@@ -313,7 +315,7 @@ function SubjectCard({
         <span className="text-[10.5px] text-ink-soft">
           {nextBlock
             ? `Haftalık oturum: ${WEEKDAYS_SHORT[nextBlock.weekday]} ${nextBlock.start}`
-            : "Haftalık oturum yok"}
+            : t("study.noSession")}
         </span>
         <button
           type="button"
@@ -337,6 +339,7 @@ function SubjectModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [goalHours, setGoalHours] = useState("2");
   const [weekday, setWeekday] = useState("0");
@@ -348,7 +351,7 @@ function SubjectModal({
 
   const submit = async () => {
     if (!name.trim()) {
-      setError("Ders adı gerekli.");
+      setError(t("study.nameNeeded"));
       return;
     }
     setBusy(true);
@@ -363,22 +366,22 @@ function SubjectModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Eklenemedi.");
+      setError(err instanceof Error ? err.message : t("study.addFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ModalVisual open={open} onClose={onClose} title="Yeni ders">
+    <ModalVisual open={open} onClose={onClose} title={t("study.newSubject")}>
       <div className="space-y-4">
         {error && (
           <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">{error}</p>
         )}
         <input
-          aria-label="Ders adı"
+          aria-label={t("study.nameAria")}
           className={field}
-          placeholder="Ders adı (ör. Matematik)"
+          placeholder={t("study.namePh")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
@@ -388,7 +391,7 @@ function SubjectModal({
             Haftalık hedef (saat)
           </span>
           <input
-            aria-label="Haftalık hedef saat"
+            aria-label={t("study.hoursAria")}
             type="number"
             min={0.25}
             max={50}
@@ -410,7 +413,7 @@ function SubjectModal({
         {withBlock && (
           <div className="grid grid-cols-3 gap-3">
             <select
-              aria-label="Gün"
+              aria-label={t("study.dayAria")}
               className={field}
               value={weekday}
               onChange={(e) => setWeekday(e.target.value)}
@@ -422,14 +425,14 @@ function SubjectModal({
               ))}
             </select>
             <input
-              aria-label="Başlangıç"
+              aria-label={t("study.startAria")}
               type="time"
               className={field}
               value={start}
               onChange={(e) => setStart(e.target.value)}
             />
             <input
-              aria-label="Bitiş"
+              aria-label={t("study.endAria")}
               type="time"
               className={field}
               value={end}
@@ -442,7 +445,7 @@ function SubjectModal({
             İptal
           </SecondaryButton>
           <PrimaryButton size="sm" onClick={() => void submit()} disabled={busy}>
-            {busy ? "Ekleniyor…" : "Dersi ekle"}
+            {busy ? t("study.adding") : t("study.addSubject")}
           </PrimaryButton>
         </div>
       </div>
@@ -459,6 +462,7 @@ function ExamModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(isoToday());
   const [busy, setBusy] = useState(false);
@@ -466,7 +470,7 @@ function ExamModal({
 
   const submit = async () => {
     if (!title.trim() || !date) {
-      setError("Sınav adı ve tarih gerekli.");
+      setError(t("study.examNeeded"));
       return;
     }
     setBusy(true);
@@ -476,28 +480,28 @@ function ExamModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Eklenemedi.");
+      setError(err instanceof Error ? err.message : t("study.addFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ModalVisual open={open} onClose={onClose} title="Yeni sınav">
+    <ModalVisual open={open} onClose={onClose} title={t("study.newExam")}>
       <div className="space-y-4">
         {error && (
           <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">{error}</p>
         )}
         <input
-          aria-label="Sınav adı"
+          aria-label={t("study.examNameAria")}
           className={field}
-          placeholder="Sınav adı (ör. Fizik ara sınavı)"
+          placeholder={t("study.examPh")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={150}
         />
         <input
-          aria-label="Sınav tarihi"
+          aria-label={t("study.examDateAria")}
           type="date"
           className={field}
           value={date}
@@ -508,7 +512,7 @@ function ExamModal({
             İptal
           </SecondaryButton>
           <PrimaryButton size="sm" onClick={() => void submit()} disabled={busy}>
-            {busy ? "Ekleniyor…" : "Sınavı ekle"}
+            {busy ? t("study.adding") : t("study.addExam")}
           </PrimaryButton>
         </div>
       </div>
@@ -525,6 +529,7 @@ function SessionModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   const [minutes, setMinutes] = useState("30");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -534,7 +539,7 @@ function SessionModal({
   const submit = async () => {
     const value = Number(minutes);
     if (!Number.isFinite(value) || value < 1) {
-      setError("Geçerli bir süre gir.");
+      setError(t("study.invalidDuration"));
       return;
     }
     setBusy(true);
@@ -546,7 +551,7 @@ function SessionModal({
       });
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Kaydedilemedi.");
+      setError(err instanceof Error ? err.message : t("study.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -580,7 +585,7 @@ function SessionModal({
             Süre (dakika)
           </span>
           <input
-            aria-label="Süre"
+            aria-label={t("study.durationAria")}
             type="number"
             min={1}
             max={600}
@@ -594,7 +599,7 @@ function SessionModal({
             İptal
           </SecondaryButton>
           <PrimaryButton size="sm" onClick={() => void submit()} disabled={busy}>
-            {busy ? "Kaydediliyor…" : "Kaydet"}
+            {busy ? t("common.saving") : t("common.save")}
           </PrimaryButton>
         </div>
       </div>

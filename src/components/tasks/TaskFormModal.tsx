@@ -9,12 +9,13 @@ import { PrimaryButton } from "../ui/PrimaryButton";
 import { SecondaryButton } from "../ui/SecondaryButton";
 import { CATEGORIES } from "../../data/categories";
 import { isoToday } from "../../lib/today";
+import { useI18n } from "../../i18n";
 
 const CATEGORY_IDS: CategoryId[] = ["universite", "kisisel", "is", "projeler"];
-const PRIORITIES: { id: Priority; label: string; dot: string }[] = [
-  { id: "yuksek", label: "Yüksek", dot: "bg-coral" },
-  { id: "orta", label: "Orta", dot: "bg-accent-amber" },
-  { id: "dusuk", label: "Düşük", dot: "bg-ink-soft/50" },
+const PRIORITIES: { id: Priority; key: string; dot: string }[] = [
+  { id: "yuksek", key: "tasks.prio.high", dot: "bg-coral" },
+  { id: "orta", key: "tasks.prio.medium", dot: "bg-accent-amber" },
+  { id: "dusuk", key: "tasks.prio.low", dot: "bg-ink-soft/50" },
 ];
 
 const field =
@@ -34,6 +35,7 @@ export function TaskFormModal({
   task?: Task | null;
   defaultDate?: string;
 }) {
+  const { t } = useI18n();
   const editing = Boolean(task);
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -93,7 +95,7 @@ export function TaskFormModal({
     <ModalVisual
       open={open}
       onClose={onClose}
-      title={editing ? "Görevi düzenle" : "Yeni görev"}
+      title={editing ? t("form.editTask") : t("form.newTask")}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && (
@@ -108,7 +110,7 @@ export function TaskFormModal({
           <input
             id="task-title"
             className={field}
-            placeholder="Ne yapılmalı?"
+            placeholder={t("form.titlePh")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={180}
@@ -131,7 +133,7 @@ export function TaskFormModal({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[13px] font-medium text-ink">Kategori</p>
+          <p className="mb-1.5 text-[13px] font-medium text-ink">{t("form.category")}</p>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORY_IDS.map((id) => (
               <button
@@ -190,7 +192,7 @@ export function TaskFormModal({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[13px] font-medium text-ink">Öncelik</p>
+          <p className="mb-1.5 text-[13px] font-medium text-ink">{t("form.priority")}</p>
           <div className="flex gap-1.5">
             {PRIORITIES.map((p) => (
               <button
@@ -205,7 +207,7 @@ export function TaskFormModal({
                 )}
               >
                 <span className={cn("h-1.5 w-1.5 rounded-full", p.dot)} />
-                {p.label}
+                {t(p.key)}
               </button>
             ))}
           </div>

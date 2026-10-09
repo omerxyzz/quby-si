@@ -14,6 +14,7 @@ import {
 import { api } from "../lib/api";
 import { useDataRefresh } from "../lib/refresh";
 import { timelineRange } from "../lib/timeline";
+import { useI18n } from "../i18n";
 import type { CalEvent } from "../lib/types";
 import { CATEGORIES, SPACES } from "../data/categories";
 import { isoToday } from "../lib/today";
@@ -35,6 +36,7 @@ function minutesNow(): number {
 }
 
 export function CalendarPage() {
+  const { t } = useI18n();
   const [view, setView] = useState<CalendarView>("hafta");
   const [date, setDate] = useState<Date>(() => new Date());
   const [events, setEvents] = useState<CalEvent[]>([]);
@@ -97,14 +99,14 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Takvim" subtitle="Zamanını gör, gününü planla." />
+      <PageHeader title={t("page.calendar.title")} subtitle="Zamanını gör, gününü planla." />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex overflow-hidden rounded-xl border border-line bg-surface shadow-card">
             <button
               type="button"
-              aria-label="Önceki dönem"
+              aria-label={t("calendar.prevPeriod")}
               onClick={() => step(-1)}
               className="grid h-9 w-9 place-items-center text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
             >
@@ -115,11 +117,11 @@ export function CalendarPage() {
               onClick={() => setDate(new Date())}
               className="grid h-9 place-items-center border-x border-line px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-2"
             >
-              Bugün
+              {t("common.today")}
             </button>
             <button
               type="button"
-              aria-label="Sonraki dönem"
+              aria-label={t("calendar.nextPeriod")}
               onClick={() => step(1)}
               className="grid h-9 w-9 place-items-center text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
             >
@@ -137,9 +139,9 @@ export function CalendarPage() {
             value={view}
             onChange={setView}
             options={[
-              { value: "gun", label: "Gün" },
-              { value: "hafta", label: "Hafta" },
-              { value: "ay", label: "Ay" },
+              { value: "gun", label: t("calendar.day") },
+              { value: "hafta", label: t("calendar.week") },
+              { value: "ay", label: t("calendar.month") },
             ]}
           />
         </div>
@@ -223,10 +225,10 @@ export function CalendarPage() {
           </section>
 
           <section className="rounded-2xl border border-line bg-surface p-4 shadow-card">
-            <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink">Kategoriler</h3>
+            <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink">{t("calendar.categories")}</h3>
             <div className="space-y-0.5">
               <FilterRow
-                label="Tümü"
+                label={t("common.all")}
                 active={categoryFilter === "tumu"}
                 dot="bg-ink"
                 count={events.length}
@@ -235,7 +237,7 @@ export function CalendarPage() {
               {SPACES.map((space) => (
                 <FilterRow
                   key={space.id}
-                  label={space.label}
+                  label={t(`cat.${space.id}`)}
                   dot={CATEGORIES[space.id].dot}
                   count={events.filter((e) => e.category === space.id).length}
                   active={categoryFilter === space.id}
@@ -276,6 +278,7 @@ function DayViewCard({
   onCreate: () => void;
   nowMinutes?: number;
 }) {
+  const { t } = useI18n();
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
@@ -299,11 +302,11 @@ function DayViewCard({
         ) : (
           <EmptyState
             icon={CalendarPlus}
-            title="Bu gün henüz planlanmadı."
-            description="Takviminde kendine yer aç."
+            title={t("calendar.emptyTitle")}
+            description={t("calendar.emptyDesc")}
             action={
               <SecondaryButton size="sm" onClick={onCreate}>
-                + Etkinlik ekle
+                {t("calendar.addEvent")}
               </SecondaryButton>
             }
             className="border-none bg-transparent py-8"

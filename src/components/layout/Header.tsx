@@ -8,6 +8,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { LanguageSwitcher } from "../../i18n/LanguageSwitcher";
 import { cn } from "../../lib/utils";
 import { api } from "../../lib/api";
+import { useI18n } from "../../i18n";
 
 interface Notifications {
   overdue: { count: number; items: { title: string; dueDate: string }[] };
@@ -24,6 +25,7 @@ export function Header({
   onOpenMenu: () => void;
 }) {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ export function Header({
       </h1>
 
       <div className="ml-auto flex items-center gap-2.5">
-        <SearchInput shortcut="⌘K" className="hidden w-64 md:block" />
+        <SearchInput shortcut="⌘K" className="hidden w-64 md:block" placeholder={t("header.searchPlaceholder")} />
         <IconButton aria-label="Ara" className="md:hidden">
           <Search className="h-[18px] w-[18px]" />
         </IconButton>
@@ -99,13 +101,13 @@ export function Header({
           {bellOpen && (
             <div className="qd-fade-in absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
               <p className="border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-                Bildirimler
+                {t("header.notifs")}
               </p>
               <div className="max-h-80 overflow-y-auto p-1.5">
                 {!notifs ? (
-                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">Yükleniyor…</p>
+                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">{t("header.notifsLoading")}</p>
                 ) : notifs.overdue.count === 0 && notifs.todayEvents.length === 0 && notifs.inboxPending === 0 ? (
-                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">Her şey yolunda 🎉</p>
+                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">{t("header.notifsEmpty")}</p>
                 ) : (
                   <>
                     {notifs.overdue.count > 0 && (
@@ -116,7 +118,7 @@ export function Header({
                       >
                         <span className="flex items-center gap-2 text-[13px] font-medium text-coral-ink">
                           <ListTodo className="h-4 w-4 shrink-0" />
-                          {notifs.overdue.count} geciken görevin var
+                          {t("header.notifsOverdue", { n: notifs.overdue.count })}
                         </span>
                         {notifs.overdue.items.slice(0, 3).map((item) => (
                           <span key={item.title} className="mt-1 block truncate pl-6 text-[12px] text-ink-soft">
@@ -133,7 +135,7 @@ export function Header({
                       >
                         <span className="flex items-center gap-2 text-[13px] font-medium text-brand-ink">
                           <CalendarDays className="h-4 w-4 shrink-0" />
-                          Bugünkü yaklaşan etkinlikler
+                          {t("header.notifsToday")}
                         </span>
                         {notifs.todayEvents.map((ev) => (
                           <span key={ev.title} className="mt-1 block truncate pl-6 text-[12px] text-ink-soft">
@@ -149,13 +151,13 @@ export function Header({
                         className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-2"
                       >
                         <Inbox className="h-4 w-4 shrink-0 text-blue-ink" />
-                        Hızlı Notlar'da {notifs.inboxPending} bekleyen yakalama
+                        {t("header.notifsInbox", { n: notifs.inboxPending })}
                       </a>
                     )}
                     {notifs.credits < 10 && (
                       <div className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-[12.5px] text-yellow-ink">
                         <Sparkles className="h-4 w-4 shrink-0" />
-                        AI kredin azaldı: {notifs.credits} (her hafta yenilenir)
+                        {t("header.notifsCredits", { n: notifs.credits })}
                       </div>
                     )}
                   </>
@@ -197,7 +199,7 @@ export function Header({
                   className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-[13px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
                 >
                   <User className="h-4 w-4" />
-                  Profilim
+                  {t("header.profile")}
                 </a>
                 <a
                   href="#/settings"
@@ -205,7 +207,7 @@ export function Header({
                   className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-[13px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
                 >
                   <Settings className="h-4 w-4" />
-                  Ayarlar
+                  {t("nav.settings")}
                 </a>
                 <button
                   type="button"
@@ -216,12 +218,12 @@ export function Header({
                   className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-[13px] text-coral-ink transition-colors hover:bg-coral-soft"
                 >
                   <LogOut className="h-4 w-4" />
-                  Çıkış yap
+                  {t("common.logout")}
                 </button>
               </div>
               {firstName && (
                 <p className="border-t border-line bg-surface-2/50 px-4 py-2 text-center text-[11px] text-ink-soft">
-                  İyi günler, {firstName} ☀️
+                  {t("header.greeting", { name: firstName })}
                 </p>
               )}
             </div>

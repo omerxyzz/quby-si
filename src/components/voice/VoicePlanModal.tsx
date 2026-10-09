@@ -18,6 +18,7 @@ import { ModalVisual } from "../ui/ModalVisual";
 import { PrimaryButton } from "../ui/PrimaryButton";
 import { SecondaryButton } from "../ui/SecondaryButton";
 import { CATEGORIES } from "../../data/categories";
+import { useI18n } from "../../i18n";
 
 type Phase = "record" | "busy" | "review" | "applying" | "done";
 
@@ -62,6 +63,7 @@ function addMinutes(start: string, minutes: number): string {
 
 /** Ses ile Planla: kaydet/yükle → yazıya çevir → düzenle → onayla → takvime işle. */
 export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const [phase, setPhase] = useState<Phase>("record");
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -118,7 +120,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
       setQuota(res.voice);
       setPhase("review");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ses işlenemedi.");
+      setError(err instanceof Error ? err.message : t("voice.parseFailed"));
       setPhase("record");
     }
   }
@@ -141,7 +143,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
         stopTracks();
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         if (blob.size < 1000) {
-          setError("Kayıt çok kısa; biraz daha konuşup tekrar dene.");
+          setError(t("voice.tooShort"));
           setPhase("record");
           return;
         }
@@ -152,7 +154,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
       recorder.start();
       setRecording(true);
     } catch {
-      setError("Mikrofona erişilemedi. Tarayıcı iznini ver ya da ses dosyası yükleyebilirsin.");
+      setError(t("voice.micDenied"));
     }
   }
 
@@ -163,7 +165,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
 
   async function onPickFile(file: File) {
     if (file.size > 30 * 1024 * 1024) {
-      setError("Ses dosyası çok büyük (en fazla ~5 dk).");
+      setError(t("voice.tooLarge"));
       return;
     }
     await submitAudio(file);
@@ -177,16 +179,16 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
     const selected = items.filter((it) => it.include);
     for (const it of selected) {
       if (!it.title.trim() || !DATE_OK.test(it.date)) {
-        setError("Her madde için başlık ve geçerli tarih (YYYY-AA-GG) gerekli.");
+        setError(t("voice.needDate"));
         return;
       }
       if (it.kind === "event" && (!it.start || !TIME_OK.test(it.start))) {
-        setError("Etkinlikler için geçerli bir saat (SS:DD) gerekli.");
+        setError(t("voice.needTime"));
         return;
       }
     }
     if (!selected.length) {
-      setError("En az bir madde seçmelisin.");
+      setError(t("voice.needOne"));
       return;
     }
 
@@ -217,7 +219,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
         }
         next[i] = { ...it, result: "ok" };
       } catch (err) {
-        next[i] = { ...it, result: "error", error: err instanceof Error ? err.message : "İşlenemedi" };
+        next[i] = { ...it, result: "error", error: err instanceof Error ? err.message : t("voice.itemFailed") };
       }
       setItems([...next]);
     }
@@ -239,8 +241,8 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
       <div className="mb-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[12px] text-ink-soft">
         <AudioLines className="h-3.5 w-3.5 shrink-0" />
         {quota
-          ? `Bugünlük hakkın: ${quota.remaining}/${quota.limit}` + (quota.remaining === 0 ? " — yarın yenilenir" : "")
-          : "Günlük sesli planlama hakkı yükleniyor…"}
+          ? quota.remaining === 0 ? t("voice.quotaTomorrow", { u: quota.remaining, l: quota.limit }) : t("voice.quota", { u: quota.remaining, l: quota.limit })
+          : t("voice.quotaLoading")}
       </div>
 
       {/* 1) Kayıt / yükleme */}
@@ -259,7 +261,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                   <Loader2 className="h-8 w-8 animate-spin text-brand" />
                 </div>
                 <p className="text-[13px] font-medium text-ink-soft">
-                  Ses yazıya çevriliyor, plan çıkarılıyor…
+                  {t("voice.processing")}
                 </p>
               </>
             ) : recording ? (
@@ -268,7 +270,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                   type="button"
                   onClick={stopRecording}
                   className="grid h-20 w-20 place-items-center rounded-full bg-coral text-white shadow-card transition-transform hover:scale-105"
-                  aria-label="Kaydı bitir"
+                  aria-label={t("voice.stopHint")}
                 >
                   <Square className="h-7 w-7 fill-current" />
                 </button>
@@ -277,7 +279,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-60" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-coral" />
                   </span>
-                  Kaydediliyor… {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+                  {t("voice.recording")} {String(Math.floor(seconds / 60)).padStart(2, "0")}:
                   {String(seconds % 60).padStart(2, "0")}
                 </p>
               </>
@@ -286,7 +288,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                 type="button"
                 onClick={() => void startRecording()}
                 className="grid h-20 w-20 place-items-center rounded-full bg-brand text-white shadow-card transition-transform hover:scale-105"
-                aria-label="Kayda başla"
+                aria-label={t("voice.startHint")}
               >
                 <Mic className="h-8 w-8" />
               </button>
@@ -303,7 +305,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                 onClick={() => fileInputRef.current?.click()}
                 disabled={false}
               >
-                <FileAudio className="h-4 w-4" /> Ses dosyası seç
+                <FileAudio className="h-4 w-4" /> {t("voice.pickFile")}
               </SecondaryButton>
               <input
                 ref={fileInputRef}
@@ -332,14 +334,14 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
         <div className="space-y-3">
           <div className="rounded-xl bg-surface-2 px-3.5 py-3">
             <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-soft">
-              Seni böyle anladım
+              {t("voice.transcriptTitle")}
             </p>
             <p className="text-[13px] leading-relaxed text-ink">“{transcript}”</p>
           </div>
 
           <p className="text-[12.5px] text-ink-soft">
             Aşağıdaki planı gözden geçir; istediğin yeri düzenleyebilir, maddeleri
-            çıkarabilirsin. <strong className="font-semibold text-ink">Onayla</strong>'dediğinde
+            çıkarabilirsin. <strong className="font-semibold text-ink">{t("voice.confirm")}</strong>'dediğinde
             görev ve etkinliklerine işlenir.
           </p>
 
@@ -367,7 +369,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                     <Check className="h-3.5 w-3.5" />
                   </button>
                   <span className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
-                    {it.kind === "event" ? "Etkinlik" : "Görev"}
+                    {it.kind === "event" ? t("voice.event") : t("voice.task2")}
                   </span>
                   <button
                     type="button"
@@ -376,7 +378,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                     }
                     className="rounded-md border border-line px-2 py-0.5 text-[11px] font-medium text-ink-soft transition-colors hover:border-brand/50 hover:text-ink"
                   >
-                    {it.kind === "event" ? "→ Görev yap" : "→ Etkinlik yap"}
+                    {it.kind === "event" ? t("voice.toTask") : t("voice.toEvent")}
                   </button>
                   <div className="flex-1" />
                   <button
@@ -393,7 +395,7 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                   <input
                     value={it.title}
                     onChange={(e) => updateItem(idx, { title: e.target.value })}
-                    placeholder="Başlık"
+                    placeholder={t("voice.titlePh")}
                     className={cn(field, "col-span-2")}
                   />
                   <input
@@ -469,10 +471,10 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
 
           <div className="flex gap-2 pt-1">
             <SecondaryButton className="flex-1" onClick={() => setPhase("record")} disabled={false}>
-              Yeni kayıt
+              {t("voice.newRecording")}
             </SecondaryButton>
             <PrimaryButton className="flex-1" onClick={() => void confirmPlan()}>
-              <Check className="h-4 w-4" /> Onayla ve işle
+              <Check className="h-4 w-4" /> {t("voice.confirm")} ve işle
             </PrimaryButton>
           </div>
         </div>
@@ -483,12 +485,12 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
         <div className="space-y-3 py-2">
           {phase === "applying" ? (
             <p className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
-              <Loader2 className="h-4 w-4 animate-spin" /> Planın işleniyor…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("voice.applying")}
             </p>
           ) : (
             <div className="rounded-xl bg-success-soft px-4 py-3 text-[13px] text-success-ink">
               {okCount > 0 && (
-                <p className="font-medium">{okCount} madde planına işlendi ✓</p>
+                <p className="font-medium">{okCount} {t("voice.addedOk", { n: okCount })}</p>
               )}
               {errCount > 0 && (
                 <p className="mt-1 text-coral-ink">
@@ -517,14 +519,14 @@ export function VoicePlanModal({ open, onClose }: { open: boolean; onClose: () =
                 )}
                 <span className="flex-1 truncate text-ink">{it.title}</span>
                 <span className="shrink-0 text-ink-soft">
-                  {it.kind === "event" ? "Etkinlik" : "Görev"} · {it.date}
+                  {it.kind === "event" ? t("voice.event") : t("voice.task2")} · {it.date}
                   {it.start ? ` ${it.start}` : ""}
                 </span>
               </div>
             ))}
           {phase === "done" && (
             <PrimaryButton className="w-full" onClick={onClose}>
-              Tamam
+              {t("voice.okBtn")}
             </PrimaryButton>
           )}
         </div>

@@ -88,7 +88,7 @@ export function Sidebar({
             <button
               key={id}
               type="button"
-              title="Bu alandaki bekleyen görevler"
+              title={t("nav.spacesHint")}
               onClick={() => onNavigate(active ? "/tasks" : `/tasks?alan=${id}`)}
               className={cn(
                 "flex h-8 w-full items-center gap-2.5 rounded-[10px] px-3 text-sm transition-colors",
@@ -112,7 +112,7 @@ export function Sidebar({
           className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
         >
           <CircleHelp className="h-[17px] w-[17px] shrink-0" />
-          Yardım Merkezi
+          {t("nav.help")}
         </button>
         <button
           type="button"

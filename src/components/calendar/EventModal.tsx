@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 import { CATEGORIES } from "../../data/categories";
 import { ModalVisual } from "../ui/ModalVisual";
 import { PrimaryButton } from "../ui/PrimaryButton";
+import { useI18n } from "../../i18n";
 import { SecondaryButton } from "../ui/SecondaryButton";
 
 const CATEGORY_IDS: CategoryId[] = ["universite", "kisisel", "is", "projeler"];
@@ -29,6 +30,7 @@ export function EventModal({
   defaultDate?: string;
   defaultStart?: string;
 }) {
+  const { t } = useI18n();
   const editing = Boolean(event);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<CategoryId>("universite");
@@ -100,7 +102,7 @@ export function EventModal({
     <ModalVisual
       open={open}
       onClose={onClose}
-      title={editing ? "Etkinliği düzenle" : "Yeni etkinlik"}
+      title={editing ? t("form.editEvent") : t("form.newEvent")}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && (
@@ -110,12 +112,12 @@ export function EventModal({
         )}
         <div>
           <label htmlFor="event-title" className="mb-1.5 block text-[13px] font-medium text-ink">
-            Etkinlik adı
+            {t("form.eventName")}
           </label>
           <input
             id="event-title"
             className={field}
-            placeholder="Ne planlamak istiyorsun?"
+            placeholder={t("form.eventPh")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={180}
@@ -123,7 +125,7 @@ export function EventModal({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[13px] font-medium text-ink">Kategori</p>
+          <p className="mb-1.5 text-[13px] font-medium text-ink">{t("form.category")}</p>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORY_IDS.map((id) => (
               <button
@@ -160,7 +162,7 @@ export function EventModal({
           </div>
           <div>
             <label htmlFor="event-start" className="mb-1.5 block text-[13px] font-medium text-ink">
-              Başlangıç
+              {t("form.start")}
             </label>
             <input
               id="event-start"
@@ -172,7 +174,7 @@ export function EventModal({
           </div>
           <div>
             <label htmlFor="event-end" className="mb-1.5 block text-[13px] font-medium text-ink">
-              Bitiş
+              {t("form.end")}
             </label>
             <input
               id="event-end"

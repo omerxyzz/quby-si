@@ -94,7 +94,7 @@ export function NotesPage() {
 
   const createNote = async () => {
     const res = await api.post<{ note: Note }>("/notes", {
-      title: "Yeni not",
+      title: t("notes.new"),
       content: "",
     });
     await load();
@@ -114,7 +114,7 @@ export function NotesPage() {
             </SecondaryButton>
             <PrimaryButton onClick={() => void createNote()}>
               <Plus className="h-4 w-4" />
-              Yeni not
+              {t("notes.new")}
             </PrimaryButton>
           </div>
         }
@@ -125,15 +125,15 @@ export function NotesPage() {
         <div className="relative min-w-0 flex-1 md:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
           <input
-            aria-label="Not ara"
-            placeholder="Not ara…"
+            aria-label={t("notes.searchPlaceholder")}
+            placeholder={t("notes.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm outline-none transition placeholder:text-ink-soft/70 focus:border-brand/60 focus:ring-4 focus:ring-brand/10"
           />
         </div>
         <DropdownVisual
-          label="Kategori"
+          label={t("notes.category")}
           value={categoryFilter}
           onChange={setCategoryFilter}
           options={[
@@ -164,7 +164,7 @@ export function NotesPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-14 text-center">
-              <p className="text-sm font-semibold text-ink">Not bulunamadı</p>
+              <p className="text-sm font-semibold text-ink">{t("notes.notFound")}</p>
               <p className="mt-1 text-[13px] text-ink-soft">
                 Yeni bir not oluşturarak başla.
               </p>
@@ -193,7 +193,7 @@ export function NotesPage() {
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
               <p className="text-[13px] text-ink-soft">
-                Düzenlemek için bir nota tıkla.
+                {t("notes.clickHint")}
               </p>
             </div>
           )}
@@ -235,7 +235,7 @@ export function NotesPage() {
               <span className="block truncate text-[13px] font-medium text-ink">
                 {photoFile ? photoFile.name : t("notes.photoNotePick")}
               </span>
-              <span className="block text-[11px] text-ink-soft">JPG, PNG, WEBP · en fazla 5 MB</span>
+              <span className="block text-[11px] text-ink-soft">{t("notes.pickHint")}</span>
             </span>
           </button>
         </div>
@@ -286,6 +286,7 @@ export function NotesPage() {
 }
 
 function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(note.content);
   const [category, setCategory] = useState<CategoryId | null>(note.category);
@@ -297,7 +298,7 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
     setBusy(true);
     try {
       await api.patch(`/notes/${note.id}`, {
-        title: title.trim() || "Başlıksız not",
+        title: title.trim() || t("notes.untitled"),
         content,
         category,
       });
@@ -313,13 +314,13 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
     <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card xl:sticky xl:top-20">
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
         <span className="px-1 text-[11px] font-medium text-ink-soft">
-          Son güncelleme: {note.updatedAt.slice(0, 10)}
+          {t("notes.updatedAt")}: {note.updatedAt.slice(0, 10)}
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            aria-label="Tam sayfa göster"
-            title="Tam sayfa göster"
+            aria-label={t("notes.fullscreenShow")}
+            title={t("notes.fullscreenShow")}
             onClick={() => setFullscreen(true)}
             className="grid h-8 w-8 place-items-center rounded-[10px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
           >
@@ -327,8 +328,8 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
           </button>
           <button
             type="button"
-            aria-label="Notu sil"
-            title="Notu sil"
+            aria-label={t("notes.deleteAria")}
+            title={t("notes.deleteAria")}
             onClick={async () => {
               await api.del(`/notes/${note.id}`);
               onSaved();
@@ -338,7 +339,7 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
             <Trash2 className="h-4 w-4" />
           </button>
           <PrimaryButton size="sm" onClick={() => void save()} disabled={busy}>
-            {busy ? "Kaydediliyor…" : saved ? "Kaydedildi ✓" : "Kaydet"}
+            {busy ? t("common.saving") : saved ? t("common.saved") : t("common.save")}
           </PrimaryButton>
         </div>
       </div>
@@ -376,7 +377,7 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
                   : "rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:text-ink"
               }
             >
-              {{ universite: "Üniversite", kisisel: "Kişisel", is: "İş", projeler: "Projeler" }[id]}
+              {t(`cat.${id}`)}
             </button>
           ))}
         </div>
@@ -384,7 +385,7 @@ function NoteEditor({ note, onSaved }: { note: Note; onSaved: () => void }) {
 
       {fullscreen && (
         <NoteFullscreen
-          title={title.trim() || "Başlıksız not"}
+          title={title.trim() || t("notes.untitled")}
           content={content}
           category={category}
           updatedAt={note.updatedAt}
@@ -409,6 +410,7 @@ function NoteFullscreen({
   updatedAt: string;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -425,11 +427,11 @@ function NoteFullscreen({
     <div className="qd-fade-in fixed inset-0 z-50 overflow-y-auto bg-canvas">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-md md:px-8">
         <span className="text-[12px] font-medium uppercase tracking-wider text-ink-soft">
-          Tam sayfa görünüm
+          {t("notes.fullscreenTitle")}
         </span>
         <button
           type="button"
-          aria-label="Tam ekrandan çık"
+          aria-label={t("notes.fullscreenExit")}
           onClick={onClose}
           className="grid h-9 w-9 place-items-center rounded-[10px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
         >
@@ -439,20 +441,20 @@ function NoteFullscreen({
       <article className="mx-auto max-w-3xl px-5 py-10 md:px-8 md:py-14">
         {category && (
           <span className="mb-3 inline-block rounded-full bg-brand-soft px-3 py-1 text-[11.5px] font-medium text-brand-ink">
-            {{ universite: "Üniversite", kisisel: "Kişisel", is: "İş", projeler: "Projeler" }[category]}
+            {t(`cat.${category}`)}
           </span>
         )}
         <h1 className="text-[26px] font-semibold leading-snug tracking-tight text-ink md:text-[30px]">
           {title}
         </h1>
         <p className="mt-2 text-[12px] text-ink-soft">
-          Son güncelleme: {updatedAt.slice(0, 10)}
+          {t("notes.updatedAt")}: {updatedAt.slice(0, 10)}
         </p>
         <div className="mt-8 whitespace-pre-line text-[15px] leading-[1.85] text-ink md:text-[15.5px]">
           {content}
         </div>
         <p className="mt-12 text-center text-[11.5px] text-ink-soft">
-          Çıkmak için ✕ ya da Esc
+          {t("notes.escHint")}
         </p>
       </article>
     </div>

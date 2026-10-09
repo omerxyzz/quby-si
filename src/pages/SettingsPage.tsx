@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useI18n } from "../i18n";
 import { api, ApiError } from "../lib/api";
 import type { UserPrefs } from "../lib/types";
 import { useAuth } from "../auth/AuthContext";
@@ -28,19 +29,19 @@ import { PrimaryButton } from "../components/ui/PrimaryButton";
 type ThemeChoice = "acik" | "koyu" | "sistem";
 
 const SECTIONS = [
-  { id: "profil", label: "Profilim", icon: User },
-  { id: "gorunum", label: "Görünüm", icon: Palette },
-  { id: "takvim", label: "Takvim tercihleri", icon: CalendarDays },
-  { id: "hatirlaticilar", label: "Hatırlatıcılar", icon: Bell },
-  { id: "gizlilik", label: "Gizlilik", icon: Lock },
-  { id: "hesap", label: "Hesap", icon: Eye },
+  { id: "profil", key: "settings.sec.profile", icon: User },
+  { id: "gorunum", key: "settings.sec.appearance", icon: Palette },
+  { id: "takvim", key: "settings.sec.calendar", icon: CalendarDays },
+  { id: "hatirlaticilar", key: "settings.sec.reminders", icon: Bell },
+  { id: "gizlilik", key: "settings.sec.privacy", icon: Lock },
+  { id: "hesap", key: "settings.sec.account", icon: Eye },
 ] as const;
 
 const field =
   "h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/10 sm:max-w-sm";
 
 export function SettingsPage() {
-  const { user, updateUser, logout } = useAuth();
+  const { t } = useI18n();  const { user, updateUser, logout } = useAuth();
   const [activeSection, setActiveSection] = useState<string>("profil");
   const [name, setName] = useState(user?.name ?? "");
   const [prefs, setPrefs] = useState<UserPrefs>(user?.prefs ?? {});
@@ -71,7 +72,7 @@ export function SettingsPage() {
 
   const saveProfile = async () => {
     if (name.trim().length < 2) {
-      setProfileMsg("Ad en az 2 karakter olmalı.");
+      setProfileMsg(t("settings.nameShort"));
       return;
     }
     try {
@@ -80,7 +81,7 @@ export function SettingsPage() {
       setProfileMsg("Kaydedildi ✓");
       setTimeout(() => setProfileMsg(null), 1600);
     } catch (err) {
-      setProfileMsg(err instanceof ApiError ? err.message : "Kaydedilemedi.");
+      setProfileMsg(err instanceof ApiError ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -97,23 +98,23 @@ export function SettingsPage() {
   const changePassword = async () => {
     setPwMsg(null);
     if (pwNext.length < 8 || !/\d/.test(pwNext)) {
-      setPwMsg({ ok: false, text: "Yeni şifre en az 8 karakter ve bir rakam içermeli." });
+      setPwMsg({ ok: false, text: t("settings.pwShort") });
       return;
     }
     try {
       await api.post("/auth/password", { current: pwCurrent, next: pwNext });
-      setPwMsg({ ok: true, text: "Şifre güncellendi. Yeniden giriş yap." });
+      setPwMsg({ ok: true, text: t("settings.pwDone") });
       setPwCurrent("");
       setPwNext("");
       setTimeout(() => void logout(), 1800);
     } catch (err) {
-      setPwMsg({ ok: false, text: err instanceof ApiError ? err.message : "Değiştirilemedi." });
+      setPwMsg({ ok: false, text: err instanceof ApiError ? err.message : t("settings.pwFailed") });
     }
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Ayarlar" subtitle="Quby.si deneyimini kendine göre düzenle." />
+      <PageHeader title={t("page.settings.title")} subtitle={t("page.settings.subtitle")} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav className="h-fit rounded-2xl border border-line bg-surface p-2 shadow-card lg:sticky lg:top-20">
@@ -134,7 +135,7 @@ export function SettingsPage() {
                     )}
                   >
                     <Icon className="h-[17px] w-[17px] shrink-0" />
-                    {section.label}
+                    {t(section.key)}
                   </button>
                 </li>
               );
@@ -147,9 +148,9 @@ export function SettingsPage() {
           <SettingsSection
             icon={User}
             title="Profilim"
-            description="Quby.si'de sana nasıl seslenelim?"
+            description={t("settings.profileHint")}
           >
-            <FieldRow label="Görünen ad">
+            <FieldRow label={t("settings.name")}>
               <div className="flex gap-2 sm:max-w-sm">
                 <input
                   aria-label="Görünen ad"
@@ -159,14 +160,14 @@ export function SettingsPage() {
                   maxLength={60}
                 />
                 <SecondaryButton size="sm" onClick={() => void saveProfile()}>
-                  Kaydet
+                  {t("common.save")}
                 </SecondaryButton>
               </div>
             </FieldRow>
             {profileMsg && (
               <p className="text-[12.5px] text-brand-ink sm:pl-[212px]">{profileMsg}</p>
             )}
-            <FieldRow label="E-posta" hint={user?.emailVerified ? "Doğrulanmış ✓" : "Doğrulanmadı"}>
+            <FieldRow label="E-posta" hint={user?.emailVerified ? t("settings.verified") : t("settings.unverified")}>
               <span className="text-sm font-medium text-ink">{user?.email}</span>
             </FieldRow>
           </SettingsSection>
@@ -176,12 +177,12 @@ export function SettingsPage() {
           <SettingsSection
             icon={Palette}
             title="Görünüm"
-            description="Arayüzün tonunu kendine göre seç."
+            description={t("settings.appearanceHint")}
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <ThemeCard
                 icon={Sun}
-                label="Açık tema"
+                label={t("settings.themeLight")}
                 active={theme === "acik"}
                 onClick={() => {
                   setTheme("acik");
@@ -191,7 +192,7 @@ export function SettingsPage() {
               />
               <ThemeCard
                 icon={Moon}
-                label="Koyu tema"
+                label={t("settings.themeDark")}
                 active={theme === "koyu"}
                 onClick={() => {
                   setTheme("koyu");
@@ -201,7 +202,7 @@ export function SettingsPage() {
               />
               <ThemeCard
                 icon={Monitor}
-                label="Sistem tercihi"
+                label={t("settings.themeSystem")}
                 active={theme === "sistem"}
                 onClick={() => {
                   setTheme("sistem");
@@ -217,9 +218,9 @@ export function SettingsPage() {
           <SettingsSection
             icon={CalendarDays}
             title="Takvim tercihleri"
-            description="Haftanın ve saatlerin nasıl görüneceğini belirle."
+            description={t("settings.calendarHint")}
           >
-            <FieldRow label="Haftanın ilk günü">
+            <FieldRow label={t("settings.weekStart")}>
               <DropdownVisual
                 className="sm:max-w-sm"
                 menuClassName="left-0 sm:left-auto sm:right-0"
@@ -227,22 +228,22 @@ export function SettingsPage() {
                 value={prefs.firstDay ?? "pzt"}
                 onChange={(value) => void savePrefs({ firstDay: value as "pzt" | "paz" })}
                 options={[
-                  { value: "pzt", label: "Pazartesi" },
-                  { value: "paz", label: "Pazar" },
+                  { value: "pzt", label: t("settings.monday") },
+                  { value: "paz", label: t("settings.sunday") },
                 ]}
               />
             </FieldRow>
             <ToggleRow
               title="24 saat biçimi"
-              description="Saatleri 08:00 biçiminde göster."
+              description={t("settings.hours24")}
               on={prefs.time24 ?? true}
             />
             <ToggleRow
-              title="Hafta sonu görünürlüğü"
-              description="Hafta sonu günlerini takvimde vurgula."
+              title={t("settings.weekend")}
+              description={t("settings.weekendHint")}
               on={prefs.weekendHighlight ?? false}
             />
-            <FieldRow label="Günlük hedef" hint="Pano halkasında gösterilir">
+            <FieldRow label={t("settings.dailyGoal")} hint={t("settings.dailyGoalHint")}>
               <DropdownVisual
                 className="sm:max-w-sm"
                 menuClassName="left-0 sm:left-auto sm:right-0"
@@ -259,28 +260,28 @@ export function SettingsPage() {
           <SettingsSection
             icon={Bell}
             title="Hatırlatıcılar"
-            description="Hangi anlarda sana hatırlatmak istiyoruz?"
+            description={t("settings.remindersHint")}
           >
             <ToggleRow
-              title="Görev hatırlatıcıları"
-              description="Son tarihi yaklaşan görevler için uyar."
+              title={t("settings.taskRem")}
+              description={t("settings.taskRemHint")}
               on={true}
             />
             <ToggleRow
-              title="E-posta bildirimleri"
-              description="Günlük özetini e-posta ile gönder."
+              title={t("settings.emailNotif")}
+              description={t("settings.emailNotifHint")}
               on={false}
             />
             <ToggleRow
-              title="Sesli uyarılar"
-              description="Hatırlatıcılarda kısa bir ses çal."
+              title={t("settings.sound")}
+              description={t("settings.soundHint")}
               on={false}
             />
           </SettingsSection>
           )}
 
           {activeSection === "gizlilik" && (
-          <SettingsSection icon={Lock} title="Gizlilik" description="Verilerin sana aittir.">
+          <SettingsSection icon={Lock} title="Gizlilik" description={t("settings.privacyHint")}>
             <div className="rounded-xl bg-surface-2 p-4 text-[13px] leading-relaxed text-ink-soft">
               Görev, not ve fotoğrafların yalnızca hesabınla ilişkili olarak saklanır.
               Başka hiçbir hesap bu verilere erişemez.
@@ -289,15 +290,15 @@ export function SettingsPage() {
           )}
 
           {activeSection === "hesap" && (
-          <SettingsSection icon={Eye} title="Hesap" description="Hesap bilgilerini buradan yönet.">
+          <SettingsSection icon={Eye} title="Hesap" description={t("settings.accountHint")}>
             {user?.hasPassword && (
               <div className="space-y-3">
-                <p className="text-sm font-medium text-ink">Şifre değiştir</p>
+                <p className="text-sm font-medium text-ink">{t("settings.pwChange")}</p>
                 <div className="grid gap-2 sm:max-w-sm">
                   <input
                     type="password"
                     aria-label="Mevcut şifre"
-                    placeholder="Mevcut şifre"
+                    placeholder={t("settings.pwCurrent")}
                     autoComplete="current-password"
                     className={field}
                     value={pwCurrent}
@@ -306,7 +307,7 @@ export function SettingsPage() {
                   <input
                     type="password"
                     aria-label="Yeni şifre"
-                    placeholder="Yeni şifre (en az 8 karakter, bir rakam)"
+                    placeholder={t("settings.pwNewHint")}
                     autoComplete="new-password"
                     className={field}
                     value={pwNext}

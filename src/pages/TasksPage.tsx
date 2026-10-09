@@ -12,6 +12,7 @@ import {
 import { cn } from "../lib/utils";
 import { api } from "../lib/api";
 import { useDataRefresh, notifyDataChanged } from "../lib/refresh";
+import { useI18n } from "../i18n";
 import { activeAreaFromHash } from "../lib/areas";
 import type { Task } from "../lib/types";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -44,16 +45,17 @@ function groupOf(task: Task): "geciken" | "bugun" | "yarin" | "bu-hafta" | "daha
   return "daha-sonra";
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  geciken: "Geciken",
-  bugun: "Bugün",
-  yarin: "Yarın",
-  "bu-hafta": "Bu hafta",
-  "daha-sonra": "Daha sonra",
+const GROUP_KEY: Record<string, string> = {
+  geciken: "overdue",
+  bugun: "today",
+  yarin: "tomorrow",
+  "bu-hafta": "thisWeek",
+  "daha-sonra": "later",
 };
 const GROUP_ORDER = ["geciken", "bugun", "yarin", "bu-hafta", "daha-sonra"] as const;
 
 export function TasksPage() {
+  const { t } = useI18n();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>("tumu");
@@ -159,24 +161,24 @@ export function TasksPage() {
   };
 
   const TABS: { id: TabId; label: string; count: number }[] = [
-    { id: "tumu", label: "Tümü", count: counts.tumu },
-    { id: "bugun", label: "Bugün", count: counts.bugun },
-    { id: "yaklasan", label: "Yaklaşan", count: counts.yaklasan },
-    { id: "tamamlanan", label: "Tamamlanan", count: counts.tamamlanan },
+    { id: "tumu", label: t("tasks.tab.all"), count: counts.tumu },
+    { id: "bugun", label: t("tasks.tab.today"), count: counts.bugun },
+    { id: "yaklasan", label: t("tasks.tab.upcoming"), count: counts.yaklasan },
+    { id: "tamamlanan", label: t("tasks.tab.done"), count: counts.tamamlanan },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Görevlerim"
-        subtitle="Aklındaki her şeyi düzenli bir plana dönüştür."
+        title={t("page.tasks.title")}
+        subtitle={t("page.tasks.subtitle")}
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard compact icon={ListTodo} tone="brand" label="Toplam görev" value={String(tasks.length)} />
-        <MetricCard compact icon={CheckCircle2} tone="success" label="Tamamlanan" value={String(counts.tamamlanan)} />
-        <MetricCard compact icon={Clock} tone="blue" label="Devam eden" value={String(devaming)} />
-        <MetricCard compact icon={AlertCircle} tone="coral" label="Geciken" value={String(geciken)} />
+        <MetricCard compact icon={ListTodo} tone="brand" label={t("tasks.metric.total")} value={String(tasks.length)} />
+        <MetricCard compact icon={CheckCircle2} tone="success" label={t("tasks.metric.done")} value={String(counts.tamamlanan)} />
+        <MetricCard compact icon={Clock} tone="blue" label={t("tasks.metric.ongoing")} value={String(devaming)} />
+        <MetricCard compact icon={AlertCircle} tone="coral" label={t("tasks.metric.overdue")} value={String(geciken)} />
       </div>
 
       {/* Araç çubuğu */}
@@ -184,43 +186,43 @@ export function TasksPage() {
         <div className="relative min-w-0 flex-1 md:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
           <input
-            aria-label="Görev ara"
-            placeholder="Görev ara…"
+            aria-label={t("tasks.searchPlaceholder")}
+            placeholder={t("tasks.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm outline-none transition placeholder:text-ink-soft/70 focus:border-brand/60 focus:ring-4 focus:ring-brand/10"
           />
         </div>
         <DropdownVisual
-          label="Filtre"
+          label={t("tasks.filter")}
           className="min-w-[140px] flex-1 sm:min-w-0 sm:flex-none"
           value={categoryFilter}
           onChange={setCategoryFilter}
           options={[
-            { value: "tumu", label: "Tüm kategoriler" },
-            { value: "universite", label: "Üniversite" },
-            { value: "kisisel", label: "Kişisel" },
-            { value: "is", label: "İş" },
-            { value: "projeler", label: "Projeler" },
+            { value: "tumu", label: t("tasks.allCategories") },
+            { value: "universite", label: t("cat.universite") },
+            { value: "kisisel", label: t("cat.kisisel") },
+            { value: "is", label: t("cat.is") },
+            { value: "projeler", label: t("cat.projeler") },
           ]}
         />
         <DropdownVisual
-          label="Sırala"
+          label={t("tasks.sort")}
           className="min-w-[140px] flex-1 sm:min-w-0 sm:flex-none"
           value={sort}
           onChange={setSort}
           options={[
-            { value: "tarih", label: "Tarihe göre" },
-            { value: "oncelik", label: "Önceliğe göre" },
-            { value: "kategori", label: "Kategoriye göre" },
+            { value: "tarih", label: t("tasks.sortDate") },
+            { value: "oncelik", label: t("tasks.sortPriority") },
+            { value: "kategori", label: t("tasks.sortCategory") },
           ]}
         />
         <div className="ml-auto flex items-center gap-2.5">
           <div className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-0.5">
             <button
               type="button"
-              aria-label="Liste görünümü"
-              title="Liste görünümü"
+              aria-label={t("tasks.viewList")}
+              title={t("tasks.viewList")}
               onClick={() => setLayout("liste")}
               className={cn(
                 "grid h-8 w-8 place-items-center rounded-[10px] transition-colors",
@@ -231,8 +233,8 @@ export function TasksPage() {
             </button>
             <button
               type="button"
-              aria-label="Kart görünümü"
-              title="Kart görünümü"
+              aria-label={t("tasks.viewGrid")}
+              title={t("tasks.viewGrid")}
               onClick={() => setLayout("izgara")}
               className={cn(
                 "grid h-8 w-8 place-items-center rounded-[10px] transition-colors",
@@ -287,7 +289,7 @@ export function TasksPage() {
           )}
           {!loading && filtered.length === 0 && (
             <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-              <p className="text-sm font-semibold text-ink">Burada gösterilecek görev yok</p>
+              <p className="text-sm font-semibold text-ink">{t("tasks.empty")}</p>
               <p className="mt-1 text-[13px] text-ink-soft">
                 Yeni bir görev ekleyerek başla.
               </p>
@@ -310,7 +312,7 @@ export function TasksPage() {
                       key === "geciken" ? "text-coral-ink" : "text-ink",
                     )}
                   >
-                    {GROUP_LABELS[key]}
+                    {t(`tasks.group.${GROUP_KEY[key]}`)}
                   </h3>
                   <span className="text-[11px] text-ink-soft">
                     {grouped.get(key)!.length} görev
@@ -335,7 +337,7 @@ export function TasksPage() {
             GROUP_ORDER.filter((key) => grouped.has(key)).map((key) => (
               <section key={key}>
                 <div className="mb-2 flex items-center gap-2 px-1">
-                  <h3 className="text-[13px] font-semibold text-ink">{GROUP_LABELS[key]}</h3>
+                  <h3 className="text-[13px] font-semibold text-ink">{t(`tasks.group.${GROUP_KEY[key]}`)}</h3>
                   <span className="text-[11px] text-ink-soft">
                     {grouped.get(key)!.length} görev
                   </span>
@@ -360,7 +362,7 @@ export function TasksPage() {
         {/* Detay paneli */}
         <aside className="min-w-0">
           <div className="mb-2 flex items-center justify-between px-1">
-            <h3 className="text-[13px] font-semibold text-ink">Görev detayı</h3>
+            <h3 className="text-[13px] font-semibold text-ink">{t("tasks.detail")}</h3>
             {selected && (
               <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-medium text-success-ink">
                 seçili
@@ -383,7 +385,7 @@ export function TasksPage() {
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
               <p className="text-[13px] text-ink-soft">
-                Detayını görmek için bir göreve tıkla.
+                {t("tasks.detailHint")}
               </p>
             </div>
           )}
@@ -413,6 +415,7 @@ function SelectedTaskPanel({
   onDeleted: () => void;
   onChanged: () => void;
 }) {
+  const { t } = useI18n();
   const [newSubtask, setNewSubtask] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -471,21 +474,21 @@ function SelectedTaskPanel({
           <div className="rounded-xl bg-surface-2/70 p-3">
             <p className="text-[11px] text-ink-soft">Son tarih</p>
             <p className="mt-0.5 font-medium tabular-nums text-ink">
-              {task.dueDate ? `${task.dueDate}${task.dueTime ? ` · ${task.dueTime}` : ""}` : "Belirtilmedi"}
+              {task.dueDate ? `${task.dueDate}${task.dueTime ? ` · ${task.dueTime}` : ""}` : t("common.none")}
             </p>
           </div>
           <div className="rounded-xl bg-surface-2/70 p-3">
             <p className="text-[11px] text-ink-soft">Öncelik / Kategori</p>
             <p className="mt-0.5 font-medium text-ink">
-              {{ yuksek: "Yüksek", orta: "Orta", dusuk: "Düşük" }[task.priority]} ·{" "}
-              {{ universite: "Üniversite", kisisel: "Kişisel", is: "İş", projeler: "Projeler" }[task.category]}
+              {t(`tasks.prio.${task.priority === "yuksek" ? "high" : task.priority === "orta" ? "medium" : "low"}`)} ·{" "}
+              {t(`cat.${task.category}`)}
             </p>
           </div>
         </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-[13px] font-semibold text-ink">Alt görevler</h4>
+            <h4 className="text-[13px] font-semibold text-ink">{t("tasks.subtasks")}</h4>
             <span className="text-[11px] text-ink-soft">
               {task.subtasks.filter((s) => s.done).length}/{task.subtasks.length}
             </span>
@@ -517,7 +520,7 @@ function SelectedTaskPanel({
               value={newSubtask}
               onChange={(e) => setNewSubtask(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void addSubtask()}
-              placeholder="Alt görev ekle…"
+              placeholder={t("tasks.newTask")}
               maxLength={180}
               className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[13px] outline-none transition placeholder:text-ink-soft/70 focus:border-brand/60 focus:ring-4 focus:ring-brand/10"
             />

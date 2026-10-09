@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, CheckCircle2, Flame, Plus, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
+import { useI18n } from "../i18n";
 import { useDataRefresh } from "../lib/refresh";
 import type { HabitsResponse, Habit } from "../lib/types";
 import { startOfWeek, addDays, toISO, WEEKDAYS_SHORT } from "../lib/date";
@@ -17,23 +18,23 @@ const field =
   "h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/10";
 
 const ICONS = [
-  { id: "book", label: "Kitap" },
-  { id: "plan", label: "Plan" },
-  { id: "su", label: "Su" },
-  { id: "tekrar", label: "Tekrar" },
-  { id: "yuruyus", label: "Yürüyüş" },
-  { id: "check", label: "Genel" },
+  { id: "book", key: "habits.iBook" },
+  { id: "plan", key: "habits.iPlan" },
+  { id: "su", key: "habits.iWater" },
+  { id: "tekrar", key: "habits.iRepeat" },
+  { id: "yuruyus", key: "habits.iWalk" },
+  { id: "check", key: "habits.iCheck" },
 ];
 const COLORS = [
-  { id: "brand", label: "Mor" },
-  { id: "blue", label: "Mavi" },
-  { id: "success", label: "Yeşil" },
-  { id: "yellow", label: "Sarı" },
-  { id: "coral", label: "Mercan" },
+  { id: "brand", key: "habits.cPurple" },
+  { id: "blue", key: "habits.cBlue" },
+  { id: "success", key: "habits.cGreen" },
+  { id: "yellow", key: "habits.cYellow" },
+  { id: "coral", key: "habits.cCoral" },
 ] as const;
 
 export function HabitsPage() {
-  const [data, setData] = useState<HabitsResponse | null>(null);
+  const { t } = useI18n();  const [data, setData] = useState<HabitsResponse | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleting, setDeleting] = useState<Habit | null>(null);
 
@@ -80,12 +81,12 @@ export function HabitsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Alışkanlıklar"
-        subtitle="Küçük adımlarla sürdürülebilir bir rutin oluştur."
+        title={t("page.habits.title")}
+        subtitle={t("page.habits.subtitle")}
         action={
           <PrimaryButton size="sm" onClick={() => setModalOpen(true)}>
             <Plus className="h-3.5 w-3.5" />
-            Alışkanlık ekle
+            {t("habits.new")}
           </PrimaryButton>
         }
       />
@@ -94,28 +95,28 @@ export function HabitsPage() {
         <MetricCard
           icon={CheckCircle2}
           tone="success"
-          label="Bugün"
+          label={t("common.today")}
           value={`${summary?.todayDone ?? 0}/${summary?.total ?? 0}`}
           progress={summary && summary.total ? Math.round((summary.todayDone / summary.total) * 100) : 0}
           support={
             summary && summary.total - summary.todayDone > 0
-              ? `${summary.total - summary.todayDone} alışkanlık kaldı`
-              : "Bugünlük hepsi tamam 🎉"
+              ? `t("habits.remaining", { n: summary.total - summary.todayDone })`
+              : t("habits.allDone")
           }
         />
         <MetricCard
           icon={Flame}
           tone="yellow"
-          label="En uzun seri"
-          value={`${summary?.bestStreak ?? 0} gün`}
-          support="Devam ettikçe büyür"
+          label={t("habits.longest")}
+          value={`${summary?.bestStreak ?? 0} ${t("habits.days")}`}
+          support={t("habits.streakHint")}
         />
         <MetricCard
           icon={CalendarCheck}
           tone="blue"
-          label="Tamamlanan alışkanlık"
+          label={t("habits.doneCount")}
           value={String(summary?.totalCompleted ?? 0)}
-          support="Toplam işaretleme"
+          support={t("habits.total")}
         />
       </div>
 
@@ -125,7 +126,7 @@ export function HabitsPage() {
             <h2 className="text-[15px] font-semibold tracking-tight text-ink">
               Bu haftanın rutini
             </h2>
-            <p className="text-[13px] text-ink-soft">Küçük adımlar, büyük farklar.</p>
+            <p className="text-[13px] text-ink-soft">{t("habits.emptyHint")}</p>
           </div>
         </div>
         <div className="hidden justify-end gap-2 px-3 pb-1 pt-4 sm:flex">
@@ -146,7 +147,7 @@ export function HabitsPage() {
         </div>
         {data && data.habits.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="text-sm font-semibold text-ink">Henüz alışkanlık eklemedin</p>
+            <p className="text-sm font-semibold text-ink">{t("habits.empty")}</p>
             <p className="mt-1 text-[13px] text-ink-soft">
               Küçük bir adımla başla: her gün 5 dakika bile yeter.
             </p>
@@ -169,7 +170,7 @@ export function HabitsPage() {
                 />
                 <button
                   type="button"
-                  aria-label="Alışkanlığı sil"
+                  aria-label={t("habits.deleteAria")}
                   onClick={() => setDeleting(habit)}
                   className="absolute right-1 top-2 hidden h-7 w-7 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-coral-soft hover:text-coral-ink sm:grid"
                 >
@@ -222,6 +223,7 @@ function HabitModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [icon, setIcon] = useState("check");
   const [color, setColor] = useState<(typeof COLORS)[number]["id"]>("brand");
@@ -230,7 +232,7 @@ function HabitModal({
 
   const submit = async () => {
     if (!title.trim()) {
-      setError("Alışkanlık adı gerekli.");
+      setError(t("habits.nameNeeded"));
       return;
     }
     setBusy(true);
@@ -240,28 +242,28 @@ function HabitModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Eklenemedi.");
+      setError(err instanceof Error ? err.message : t("habits.addFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ModalVisual open={open} onClose={onClose} title="Yeni alışkanlık">
+    <ModalVisual open={open} onClose={onClose} title={t("habits.new")}>
       <div className="space-y-4">
         {error && (
           <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">{error}</p>
         )}
         <input
-          aria-label="Alışkanlık adı"
+          aria-label={t("habits.placeholder")}
           className={field}
-          placeholder="ör. 20 dakika kitap oku"
+          placeholder={t("habits.placeholder")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={150}
         />
         <div>
-          <p className="mb-1.5 text-[13px] font-medium text-ink">Simge</p>
+          <p className="mb-1.5 text-[13px] font-medium text-ink">{t("habits.icon")}</p>
           <div className="flex flex-wrap gap-1.5">
             {ICONS.map((item) => (
               <button
@@ -275,19 +277,19 @@ function HabitModal({
                     : "border-line bg-surface text-ink-soft hover:text-ink",
                 )}
               >
-                {item.label}
+                {t(item.key)}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-[13px] font-medium text-ink">Renk</p>
+          <p className="mb-1.5 text-[13px] font-medium text-ink">{t("habits.color")}</p>
           <div className="flex gap-2">
             {COLORS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                title={item.label}
+                title={t(item.key)}
                 onClick={() => setColor(item.id)}
                 className={cn(
                   "h-8 w-8 rounded-full transition-all",
