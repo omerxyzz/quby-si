@@ -106,37 +106,35 @@ export async function sendMail(to: string, subject: string, html: string): Promi
 }
 
 export function verificationEmail(name: string, link: string): string {
-  return `<!doctype html><html lang="tr"><body style="margin:0;background:#f8f9fc;font-family:Arial,Helvetica,sans-serif;padding:32px">
-  <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e9ebf2;padding:36px">
-    <tr><td>
-      <p style="font-size:20px;font-weight:700;color:#202333;margin:0 0 4px"><span style="color:#7567f8">Q</span>uby.si</p>
-      <h1 style="font-size:18px;color:#202333;margin:16px 0 8px">Merhaba ${escapeHtml(name)},</h1>
-      <p style="font-size:14px;color:#7b8194;line-height:1.6;margin:0 0 24px">
-        Hesabını doğrulamak için aşağıdaki düğmeye tıkla. Bu bağlantı 24 saat geçerlidir ve tek kullanımlıktır.
-      </p>
-      <a href="${escapeHtml(link)}" style="display:inline-block;background:#7567f8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:12px">E-postamı doğrula</a>
-      <p style="font-size:12px;color:#7b8194;line-height:1.6;margin:24px 0 0">
-        Düğme çalışmıyorsa bu bağlantıyı tarayıcına kopyala:<br>
-        <span style="color:#5a4bd1;word-break:break-all">${escapeHtml(link)}</span><br><br>
-        Bu hesabı sen oluşturmadıysan bu e-postayı yok sayabilirsin.
-      </p>
-    </td></tr>
-  </table>
+  // Kasıtlı olarak sade işlemsel biçim: kart/düğme içeren HTML'ler Gmail'de
+  // Promosyon sekmesine düşüyor. Düz metin + bağlantı birincil kutuya uğrar.
+  return `<!doctype html><html lang="tr"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;padding:24px;color:#202333">
+  <p style="font-size:15px;font-weight:700;margin:0 0 12px">Quby.si</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Merhaba ${escapeHtml(name)},</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
+    Hesabını doğrulamak için aşağıdaki bağlantıyı aç. Bağlantı 24 saat geçerlidir ve tek kullanımlıktır.
+  </p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
+    <a href="${escapeHtml(link)}" style="color:#5a4bd1">E-postamı doğrula</a>
+  </p>
+  <p style="font-size:12px;line-height:1.6;color:#7b8194;margin:0 0 8px">
+    Bağlantı çalışmıyorsa tarayıcına kopyala:<br>
+    ${escapeHtml(link)}
+  </p>
+  <p style="font-size:12px;color:#7b8194;margin:0">
+    Bu hesabı sen oluşturmadıysan bu e-postayı yok sayabilirsin.
+  </p>
 </body></html>`;
 }
 
 export function loginHintEmail(link: string): string {
-  return `<!doctype html><html lang="tr"><body style="margin:0;background:#f8f9fc;font-family:Arial,Helvetica,sans-serif;padding:32px">
-  <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e9ebf2;padding:36px">
-    <tr><td>
-      <p style="font-size:20px;font-weight:700;color:#202333;margin:0 0 4px"><span style="color:#7567f8">Q</span>uby.si</p>
-      <h1 style="font-size:18px;color:#202333;margin:16px 0 8px">Bu e-posta ile bir hesabın var</h1>
-      <p style="font-size:14px;color:#7b8194;line-height:1.6;margin:0 0 24px">
-        Kayıt olmaya çalıştığın e-posta adresi sistemimizde kayıtlı. Hesabına giriş yapmak için giriş sayfasını kullanabilirsin.
-      </p>
-      <a href="${escapeHtml(config.appUrl)}/#/login" style="display:inline-block;background:#7567f8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:12px">Giriş yap</a>
-    </td></tr>
-  </table>
+  return `<!doctype html><html lang="tr"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;padding:24px;color:#202333">
+  <p style="font-size:15px;font-weight:700;margin:0 0 12px">Quby.si</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Bu e-posta ile bir hesabın var.</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
+    Kayıt olmaya çalıştığın e-posta adresi sistemimizde kayıtlı. Hesabına giriş yapmak için:
+    <a href="${escapeHtml(config.appUrl)}/#/login" style="color:#5a4bd1">giriş sayfasını</a> kullanabilirsin.
+  </p>
 </body></html>`;
 }
 
