@@ -1,0 +1,89 @@
+import fs from "node:fs";
+import path from "node:path";
+import nodemailer, { type Transporter } from "nodemailer";
+import { config } from "./config.js";
+import { logEvent } from "./logs.js";
+
+let transporter: Transporter | null = null;
+
+if (config.smtp.enabled) {
+  transporter = nodemailer.createTransport({
+    host: config.smtp.host,
+    port: config.smtp.port,
+    secure: config.smtp.port === 465,
+    auth: { user: config.smtp.user, pass: config.smtp.pass },
+  });
+}
+
+export async function sendMail(to: string, subject: string, html: string): Promise<void> {
+  if (transporter) {
+    try {
+      await transporter.sendMail({ from: config.smtp.from, to, subject, html });
+      return;
+    } catch (err) {
+      // SMTP hatası akışı bozmasın: hataları logla, geliştirme kutusuna yaz.
+      console.error(
+        "[smtp] gönderim başarısız, outbox'a yazılıyor:",
+        err instanceof Error ? err.message : err,
+      );
+      logEvent("smtp", "E-posta gonderimi basarisiz (outbox yedegi)", {
+        level: "warn",
+        meta: { to: "kayitli", subject },
+      });
+    }
+  }
+  // Geliştirme taşıyıcısı: e-postayı dosyaya yazar, akış test edilebilir kalır.
+  const file = path.join(
+    config.outboxDir,
+    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.eml`,
+  );
+  fs.writeFileSync(
+    file,
+    `X-Quby-Dev: true\nTo: ${to}\nSubject: ${subject}\nDate: ${new Date().toISOString()}\nContent-Type: text/html; charset=utf-8\n\n${html}`,
+    "utf8",
+  );
+}
+
+export function verificationEmail(name: string, link: string): string {
+  return `<!doctype html><html lang="tr"><body style="margin:0;background:#f8f9fc;font-family:Arial,Helvetica,sans-serif;padding:32px">
+  <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e9ebf2;padding:36px">
+    <tr><td>
+      <p style="font-size:20px;font-weight:700;color:#202333;margin:0 0 4px"><span style="color:#7567f8">Q</span>uby.si</p>
+      <h1 style="font-size:18px;color:#202333;margin:16px 0 8px">Merhaba ${escapeHtml(name)},</h1>
+      <p style="font-size:14px;color:#7b8194;line-height:1.6;margin:0 0 24px">
+        Hesabını doğrulamak için aşağıdaki düğmeye tıkla. Bu bağlantı 24 saat geçerlidir ve tek kullanımlıktır.
+      </p>
+      <a href="${escapeHtml(link)}" style="display:inline-block;background:#7567f8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:12px">E-postamı doğrula</a>
+      <p style="font-size:12px;color:#7b8194;line-height:1.6;margin:24px 0 0">
+        Düğme çalışmıyorsa bu bağlantıyı tarayıcına kopyala:<br>
+        <span style="color:#5a4bd1;word-break:break-all">${escapeHtml(link)}</span><br><br>
+        Bu hesabı sen oluşturmadıysan bu e-postayı yok sayabilirsin.
+      </p>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+export function loginHintEmail(link: string): string {
+  return `<!doctype html><html lang="tr"><body style="margin:0;background:#f8f9fc;font-family:Arial,Helvetica,sans-serif;padding:32px">
+  <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e9ebf2;padding:36px">
+    <tr><td>
+      <p style="font-size:20px;font-weight:700;color:#202333;margin:0 0 4px"><span style="color:#7567f8">Q</span>uby.si</p>
+      <h1 style="font-size:18px;color:#202333;margin:16px 0 8px">Bu e-posta ile bir hesabın var</h1>
+      <p style="font-size:14px;color:#7b8194;line-height:1.6;margin:0 0 24px">
+        Kayıt olmaya çalıştığın e-posta adresi sistemimizde kayıtlı. Hesabına giriş yapmak için giriş sayfasını kullanabilirsin.
+      </p>
+      <a href="${escapeHtml(config.appUrl)}/#/login" style="display:inline-block;background:#7567f8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:12px">Giriş yap</a>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

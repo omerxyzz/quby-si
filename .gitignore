@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# Sunucu — kullanıcı verileri ve gizli anahtarlar ASYA GİTMEYECEK
+server/data/
+server/outbox/
+server/uploads/
+server/.env
+.env
+*.log
+
+# Test/geçici dosyalar
+.qa-*
+qa*.png
+cookies*.txt
+ct.txt
+cs.txt
+ca.txt
+cc.txt
+3a52*.jpg
