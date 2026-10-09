@@ -10,7 +10,7 @@ import {
   requireAuth,
 } from "../auth/sessions.js";
 import { buildGoogleAuthUrl, exchangeGoogleCode } from "../auth/google.js";
-import { loginHintEmail, sendMail, verificationEmail } from "../mailer.js";
+import { loginHintEmail, resetPasswordEmail, sendMail, verificationEmail } from "../mailer.js";
 import { seedStarterData } from "../seed.js";
 import { schemas, validate } from "../validate.js";
 import { logEvent } from "../logs.js";
@@ -106,19 +106,22 @@ authRouter.post("/register", validate(schemas.register), async (req, res, next) 
     const id = crypto.randomUUID();
     sql.run(
       `INSERT INTO users (id, email, email_hmac, name, password_hash, email_verified, role, plan, plan_expires)
-       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       encryptField(email),
       blindIndex(email),
       encryptField(name),
       hashPassword(password),
+      // Yalnızca .edu adresleri e-posta doğrulaması ister (ücretsiz Pro denemesi için);
+      // normal hesaplar doğrudan doğrulanmış olarak açılır.
+      edu ? 0 : 1,
       isConfiguredAdmin(email) ? "admin" : "user",
       edu ? "pro" : "free",
       edu ? Date.now() + EDU_TRIAL_DAYS * 24 * 60 * 60 * 1000 : null,
     );
     seedStarterData(id);
     const user = sql.get<UserRow>("SELECT * FROM users WHERE id = ?", id)!;
-    await issueVerificationEmail(user);
+    if (edu) await issueVerificationEmail(user);
     logEvent("auth", edu ? "Yeni kayıt (edu, Pro denemesi)" : "Yeni kayıt", {
       userId: id,
       ip: req.ip,
@@ -126,7 +129,10 @@ authRouter.post("/register", validate(schemas.register), async (req, res, next) 
     });
     res.json({
       ok: true,
-      message: "Kayıt alındı. E-posta adresini doğrulamak için kutunu kontrol et.",
+      verified: !edu,
+      message: edu
+        ? "Kayıt alındı. E-posta adresini doğrulamak için kutunu kontrol et."
+        : "Hesabın hazır! Artık giriş yapabilirsin.",
     });
   } catch (err) {
     next(err);
@@ -229,6 +235,60 @@ authRouter.post("/resend", requireAuth, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+/* ---------------- Şifremi unuttum ---------------- */
+
+/** Her zaman aynı yanıtı döner (hesap sayımı önlemi). */
+authRouter.post("/forgot", validate(schemas.emailOnly), async (req, res, next) => {
+  try {
+    const { email } = res.locals.data;
+    const user = findByEmail(email);
+    if (user?.password_hash) {
+      sql.run("DELETE FROM email_tokens WHERE user_id = ? AND purpose = 'password_reset'", user.id);
+      const token = newToken();
+      sql.run(
+        "INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, created_at) VALUES (?, ?, 'password_reset', ?, ?, ?)",
+        crypto.randomUUID(),
+        user.id,
+        tokenHash(token),
+        Date.now() + 60 * 60 * 1000, // 1 saat
+        Date.now(),
+      );
+      const link = `${config.appUrl}/#/reset?token=${encodeURIComponent(token)}`;
+      await sendMail(
+        email,
+        "Quby.si — şifreni sıfırla",
+        resetPasswordEmail(decryptField(user.name) ?? "", link),
+      );
+      logEvent("auth", "Sifre sifirlama istendi", { userId: user.id, ip: req.ip, level: "warn" });
+    }
+    res.json({ ok: true, message: "Şifre sıfırlama bağlantısı gönderildi (böyle bir hesap varsa)." });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post("/reset", validate(schemas.passwordReset), (req, res) => {
+  const { token, password } = res.locals.data;
+  const row = sql.get<{ id: string; user_id: string; expires_at: number; used_at: number | null }>(
+    "SELECT id, user_id, expires_at, used_at FROM email_tokens WHERE token_hash = ? AND purpose = 'password_reset'",
+    tokenHash(token),
+  );
+  if (!row || row.used_at || row.expires_at < Date.now()) {
+    res.status(400).json({ error: "Sıfırlama bağlantısı geçersiz veya süresi dolmuş." });
+    return;
+  }
+  sql.run("UPDATE email_tokens SET used_at = ? WHERE id = ?", Date.now(), row.id);
+  sql.run(
+    "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+    hashPassword(password),
+    row.user_id,
+  );
+  // Şifre değişince tüm oturumlar düşsün.
+  sql.run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
+  logEvent("auth", "Sifre sifirlandi (e-posta baglantisi)", { userId: row.user_id, ip: req.ip, level: "warn" });
+  res.json({ ok: true, message: "Şifren güncellendi. Yeni şifrenle giriş yapabilirsin." });
 });
 
 authRouter.post("/password", requireAuth, validate(schemas.passwordChange), (req, res) => {

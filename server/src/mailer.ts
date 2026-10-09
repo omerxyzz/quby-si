@@ -138,6 +138,26 @@ export function loginHintEmail(link: string): string {
 </body></html>`;
 }
 
+export function resetPasswordEmail(name: string, link: string): string {
+  return `<!doctype html><html lang="tr"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;padding:24px;color:#202333">
+  <p style="font-size:15px;font-weight:700;margin:0 0 12px">Quby.si</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Merhaba ${escapeHtml(name)},</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
+    Şifreni sıfırlamak için aşağıdaki bağlantıyı aç. Bağlantı 1 saat geçerlidir ve tek kullanımlıktır.
+  </p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
+    <a href="${escapeHtml(link)}" style="color:#5a4bd1">Şifremi sıfırla</a>
+  </p>
+  <p style="font-size:12px;line-height:1.6;color:#7b8194;margin:0 0 8px">
+    Bağlantı çalışmıyorsa tarayıcına kopyala:<br>
+    ${escapeHtml(link)}
+  </p>
+  <p style="font-size:12px;color:#7b8194;margin:0">
+    Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.
+  </p>
+</body></html>`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

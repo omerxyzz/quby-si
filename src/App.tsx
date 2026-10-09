@@ -14,9 +14,9 @@ import { HabitsPage } from "./pages/HabitsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AdminPage } from "./pages/AdminPage";
 import { LandingPage } from "./pages/LandingPage";
-import { LoginPage, RegisterPage, VerifyEmailPage } from "./pages/auth/AuthPages";
+import { LoginPage, RegisterPage, VerifyEmailPage, ForgotPasswordPage, ResetPasswordPage } from "./pages/auth/AuthPages";
 
-const PUBLIC_ROUTES = ["/", "/login", "/register", "/verify"];
+const PUBLIC_ROUTES = ["/", "/login", "/register", "/verify", "/forgot", "/reset"];
 
 const ROUTES: Record<string, () => React.ReactElement> = {
   "/dashboard": DashboardPage,
@@ -80,6 +80,8 @@ function Shell() {
     if (route === "/") return <LandingPage />;
     if (route === "/register") return <RegisterPage />;
     if (route === "/verify") return <VerifyEmailPage />;
+    if (route === "/forgot") return <ForgotPasswordPage />;
+    if (route === "/reset") return <ResetPasswordPage />;
     return <LoginPage />;
   }
   if (!allowed) {

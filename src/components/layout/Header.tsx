@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LogOut, Menu, Search, Settings, User } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, CalendarDays, ChevronDown, Inbox, ListTodo, LogOut, Menu, Search, Settings, Sparkles, User } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { IconButton } from "../ui/IconButton";
 import { Avatar } from "../ui/Avatar";
@@ -7,6 +7,14 @@ import { Logo } from "../ui/Logo";
 import { useAuth } from "../../auth/AuthContext";
 import { LanguageSwitcher } from "../../i18n/LanguageSwitcher";
 import { cn } from "../../lib/utils";
+import { api } from "../../lib/api";
+
+interface Notifications {
+  overdue: { count: number; items: { title: string; dueDate: string }[] };
+  todayEvents: { title: string; start: string }[];
+  inboxPending: number;
+  credits: number;
+}
 
 export function Header({
   title,
@@ -18,17 +26,37 @@ export function Header({
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notifs, setNotifs] = useState<Notifications | null>(null);
+
+  const loadNotifs = useCallback(() => {
+    api
+      .get<Notifications>("/notifications")
+      .then(setNotifs)
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!user) return;
+    loadNotifs();
+    const timer = window.setInterval(loadNotifs, 60_000);
+    return () => window.clearInterval(timer);
+  }, [user, loadNotifs]);
+
+  useEffect(() => {
+    if (!menuOpen && !bellOpen) return;
     const onClick = (event: MouseEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      if (!bellRef.current?.contains(event.target as Node)) setBellOpen(false);
     };
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
-  }, [menuOpen]);
+  }, [menuOpen, bellOpen]);
 
   const firstName = user?.name.split(" ")[0] ?? "";
+  const unread =
+    (notifs && (notifs.overdue.count > 0 || notifs.todayEvents.length > 0 || notifs.inboxPending > 0)) ?? false;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md md:px-8">
@@ -57,9 +85,85 @@ export function Header({
           <Search className="h-[18px] w-[18px]" />
         </IconButton>
         <LanguageSwitcher />
-        <IconButton aria-label="Bildirimler" dot className="hidden sm:grid">
-          <Bell className="h-[18px] w-[18px]" />
-        </IconButton>
+        <div className="relative" ref={bellRef}>
+          <IconButton
+            aria-label="Bildirimler"
+            dot={unread}
+            onClick={() => {
+              setBellOpen((o) => !o);
+              loadNotifs();
+            }}
+          >
+            <Bell className="h-[18px] w-[18px]" />
+          </IconButton>
+          {bellOpen && (
+            <div className="qd-fade-in absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
+              <p className="border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
+                Bildirimler
+              </p>
+              <div className="max-h-80 overflow-y-auto p-1.5">
+                {!notifs ? (
+                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">Yükleniyor…</p>
+                ) : notifs.overdue.count === 0 && notifs.todayEvents.length === 0 && notifs.inboxPending === 0 ? (
+                  <p className="px-3 py-6 text-center text-[13px] text-ink-soft">Her şey yolunda 🎉</p>
+                ) : (
+                  <>
+                    {notifs.overdue.count > 0 && (
+                      <a
+                        href="#/tasks"
+                        onClick={() => setBellOpen(false)}
+                        className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2"
+                      >
+                        <span className="flex items-center gap-2 text-[13px] font-medium text-coral-ink">
+                          <ListTodo className="h-4 w-4 shrink-0" />
+                          {notifs.overdue.count} geciken görevin var
+                        </span>
+                        {notifs.overdue.items.slice(0, 3).map((item) => (
+                          <span key={item.title} className="mt-1 block truncate pl-6 text-[12px] text-ink-soft">
+                            • {item.title} <span className="text-ink-soft/70">({item.dueDate})</span>
+                          </span>
+                        ))}
+                      </a>
+                    )}
+                    {notifs.todayEvents.length > 0 && (
+                      <a
+                        href="#/calendar"
+                        onClick={() => setBellOpen(false)}
+                        className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2"
+                      >
+                        <span className="flex items-center gap-2 text-[13px] font-medium text-brand-ink">
+                          <CalendarDays className="h-4 w-4 shrink-0" />
+                          Bugünkü yaklaşan etkinlikler
+                        </span>
+                        {notifs.todayEvents.map((ev) => (
+                          <span key={ev.title} className="mt-1 block truncate pl-6 text-[12px] text-ink-soft">
+                            • {ev.start} {ev.title}
+                          </span>
+                        ))}
+                      </a>
+                    )}
+                    {notifs.inboxPending > 0 && (
+                      <a
+                        href="#/inbox"
+                        onClick={() => setBellOpen(false)}
+                        className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-2"
+                      >
+                        <Inbox className="h-4 w-4 shrink-0 text-blue-ink" />
+                        Hızlı Notlar'da {notifs.inboxPending} bekleyen yakalama
+                      </a>
+                    )}
+                    {notifs.credits < 10 && (
+                      <div className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-[12.5px] text-yellow-ink">
+                        <Sparkles className="h-4 w-4 shrink-0" />
+                        AI kredin azaldı: {notifs.credits} (her hafta yenilenir)
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="hidden h-5 w-px bg-line sm:block" />
 
         <div className="relative" ref={menuRef}>

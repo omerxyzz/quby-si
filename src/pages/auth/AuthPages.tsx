@@ -121,6 +121,11 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           className={inputStyles}
         />
+        <div className="flex justify-end">
+          <a href="#/forgot" className="text-[12.5px] font-medium text-ink-soft transition-colors hover:text-brand-ink">
+            {t("auth.forgot")}
+          </a>
+        </div>
         <PrimaryButton type="submit" className="w-full" disabled={busy}>
           {busy ? t("common.saving") : t("common.login")}
         </PrimaryButton>
@@ -291,6 +296,159 @@ export function VerifyEmailPage() {
           </a>
         </>
       )}
+    </AuthLayout>
+  );
+}
+
+/** Şifremi unuttum — e-posta girer, sıfırlama bağlantısı ister. */
+export function ForgotPasswordPage() {
+  const { t } = useI18n();
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await api.post("/auth/forgot", { email });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "İstek başarısız oldu.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout title={t("auth.forgotTitle")} subtitle={t("auth.forgotSubtitle")}>
+      {sent ? (
+        <>
+          <div className="rounded-xl bg-success-soft px-4 py-3.5 text-[13px] leading-relaxed text-success-ink">
+            {t("auth.forgotSent")}
+          </div>
+          <a
+            href="#/login"
+            className="mt-5 flex h-10 items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition-colors hover:bg-brand-strong"
+          >
+            {t("auth.verifyLogin")}
+          </a>
+        </>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-3.5">
+          {error && (
+            <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">{error}</p>
+          )}
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            placeholder={t("auth.email")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputStyles}
+          />
+          <PrimaryButton type="submit" className="w-full" disabled={busy}>
+            {busy ? t("common.saving") : t("auth.forgotButton")}
+          </PrimaryButton>
+        </form>
+      )}
+      <a href="#/login" className="mt-6 flex items-center justify-center gap-1.5 text-center text-[13px] text-ink-soft transition-colors hover:text-brand-ink">
+        <ArrowLeft className="h-3.5 w-3.5" /> {t("auth.backLogin")}
+      </a>
+    </AuthLayout>
+  );
+}
+
+/** Şifre sıfırlama — e-postadaki bağlantıdan gelir (#/reset?token=...). */
+export function ResetPasswordPage() {
+  const { t } = useI18n();
+  const [token, setToken] = useState("");
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    setToken(q.get("token") ?? "");
+  }, []);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (password.length < 8 || !/\d/.test(password)) {
+      setError(t("auth.passwordHint"));
+      return;
+    }
+    if (password !== password2) {
+      setError(t("auth.resetMismatch"));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post("/auth/reset", { token, password });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "İstek başarısız oldu.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout title={t("auth.resetTitle")} subtitle={t("auth.resetSubtitle")}>
+      {done ? (
+        <>
+          <div className="rounded-xl bg-success-soft px-4 py-3.5 text-[13px] leading-relaxed text-success-ink">
+            {t("auth.resetDone")}
+          </div>
+          <a
+            href="#/login"
+            className="mt-5 flex h-10 items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition-colors hover:bg-brand-strong"
+          >
+            {t("auth.verifyLogin")}
+          </a>
+        </>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-3.5">
+          {error && (
+            <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">{error}</p>
+          )}
+          {!token && (
+            <p className="rounded-xl bg-coral-soft px-3.5 py-2.5 text-[13px] text-coral-ink">
+              {t("auth.resetNoToken")}
+            </p>
+          )}
+          <input
+            type="password"
+            required
+            autoComplete="new-password"
+            placeholder={t("auth.newPassword")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={inputStyles}
+          />
+          <input
+            type="password"
+            required
+            autoComplete="new-password"
+            placeholder={t("auth.newPassword2")}
+            value={password2}
+            onChange={(e) => setPassword2(e.target.value)}
+            className={inputStyles}
+          />
+          <PrimaryButton type="submit" className="w-full" disabled={busy || !token}>
+            {busy ? t("common.saving") : t("auth.resetButton")}
+          </PrimaryButton>
+        </form>
+      )}
+      <a href="#/login" className="mt-6 flex items-center justify-center gap-1.5 text-center text-[13px] text-ink-soft transition-colors hover:text-brand-ink">
+        <ArrowLeft className="h-3.5 w-3.5" /> {t("auth.backLogin")}
+      </a>
     </AuthLayout>
   );
 }

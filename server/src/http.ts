@@ -17,6 +17,7 @@ import { dashboardRouter } from "./routes/dashboard.routes.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { aiRouter } from "./routes/ai.routes.js";
 import { cardsRouter } from "./routes/cards.routes.js";
+import { notificationsRouter } from "./routes/notifications.routes.js";
 
 export function buildApp() {
   const app = express();
@@ -89,6 +90,7 @@ export function buildApp() {
   app.post("/api/auth/login", authLimit(10, 15 * 60 * 1000, "Çok fazla giriş denemesi. 15 dakika sonra tekrar dene.", true));
   app.post("/api/auth/register", authLimit(5, 60 * 60 * 1000, "Çok fazla kayıt denemesi. Bir saat sonra tekrar dene."));
   app.post("/api/auth/resend", authLimit(3, 60 * 60 * 1000, "Doğrulama e-postası çok sık istendi. Bir saat sonra tekrar dene."));
+  app.post("/api/auth/forgot", authLimit(5, 60 * 60 * 1000, "Şifre sıfırlama çok sık istendi. Bir saat sonra tekrar dene."));
   app.post("/api/inbox", authLimit(30, 60 * 60 * 1000, "Çok fazla yükleme. Biraz bekleyip tekrar dene."));
 
   app.use(attachUser);
@@ -106,6 +108,7 @@ export function buildApp() {
   app.use("/api/admin", requireAuthWrapper, adminRouter);
   app.use("/api/ai", authLimit(30, 5 * 60 * 1000, "AI istekleri çok sık. Biraz bekleyip tekrar dene."), aiRouter);
   app.use("/api/cards", cardsRouter);
+  app.use("/api/notifications", notificationsRouter);
 
   app.use("/api", (_req: Request, res: Response) => {
     res.status(404).json({ error: "Böyle bir uç nokta yok." });

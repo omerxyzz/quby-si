@@ -37,6 +37,14 @@ export const schemas = {
     email: z.string().trim().toLowerCase().email("Geçerli bir e-posta gir").max(190),
   }),
   verifyEmail: z.object({ token: z.string().min(10).max(200) }),
+  passwordReset: z.object({
+    token: z.string().min(10).max(200),
+    password: z
+      .string()
+      .min(8, "Şifre en az 8 karakter olmalı")
+      .max(200, "Şifre çok uzun")
+      .refine((v) => /[a-zçğıöşü]/.test(v) && /\d/.test(v), "Şifre en az bir harf ve bir rakam içermeli"),
+  }),
   passwordChange: z.object({
     current: z.string().min(1).max(200),
     next: z
