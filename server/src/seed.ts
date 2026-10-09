@@ -11,9 +11,11 @@ function isoDate(offsetDays: number): string {
 
 /**
  * Yeni hesaba gerçekçi bir başlangıç paketi yükler (bugüne göre dinamik tarihlerle).
- * Tüm veriler kullanıcının kendi verisi gibi silinebilir/güncellenebilir.
+ * Varsayılan olarak KAPALI: yeni hesaplar boş başlar, kullanıcıya ilk girişte
+ * kullanım turu gösterilir. SEED_DEMO=1 girilirse demo verisi yüklenir.
  */
 export function seedStarterData(userId: string) {
+  if (process.env.SEED_DEMO !== "1") return;
   const T = 0;
   const addTask = (
     title: string,

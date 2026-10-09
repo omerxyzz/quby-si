@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { ModalVisual } from "../ui/ModalVisual";
+import { openOnboarding } from "../../lib/onboarding";
 
 interface Topic {
   icon: typeof ListTodo;
@@ -138,12 +139,23 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
       </div>
       <a
         href="mailto:info@quby.si?subject=Quby.si%20Destek"
-        className="mt-4 flex items-center gap-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[12.5px] font-medium text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-ink"
+        className="mt-2 flex items-center gap-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[12.5px] font-medium text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-ink"
       >
         <CircleHelp className="h-4 w-4 shrink-0" />
         <Mail className="h-4 w-4 shrink-0" />
         Sorun yaşarsan bize yaz: info@quby.si
       </a>
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          openOnboarding();
+        }}
+        className="mt-2 flex w-full items-center gap-2 rounded-xl bg-brand-soft px-3.5 py-3 text-left text-[12.5px] font-semibold text-brand-ink transition-colors hover:bg-brand/15"
+      >
+        <Sparkles className="h-4 w-4 shrink-0" />
+        Kullanım turunu tekrar göster (2 dk)
+      </button>
     </ModalVisual>
   );
 }

@@ -6,7 +6,10 @@ import { TaskFormModal } from "../tasks/TaskFormModal";
 import { HelpModal } from "./HelpModal";
 import { ChatPanel } from "../ai/ChatPanel";
 import { VoicePlanModal } from "../voice/VoicePlanModal";
+import { OnboardingTour } from "../onboarding/OnboardingTour";
 import { VOICE_PLAN_OPEN } from "../../lib/voicePlan";
+import { ONBOARDING_OPEN, isTourDone, markTourDone } from "../../lib/onboarding";
+import { useAuth } from "../../auth/AuthContext";
 
 export function AppShell({
   current,
@@ -23,12 +26,26 @@ export function AppShell({
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     const open = () => setVoiceOpen(true);
     window.addEventListener(VOICE_PLAN_OPEN, open);
     return () => window.removeEventListener(VOICE_PLAN_OPEN, open);
   }, []);
+
+  // Yardım Merkezi'nden tekrar açma
+  useEffect(() => {
+    const open = () => setTourOpen(true);
+    window.addEventListener(ONBOARDING_OPEN, open);
+    return () => window.removeEventListener(ONBOARDING_OPEN, open);
+  }, []);
+
+  // İlk giriş: kullanım turu (tarayıcıda bir kez)
+  useEffect(() => {
+    if (user && !isTourDone(user.id)) setTourOpen(true);
+  }, [user]);
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -66,6 +83,13 @@ export function AppShell({
       <TaskFormModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onSaved={() => undefined} />
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
       <VoicePlanModal open={voiceOpen} onClose={() => setVoiceOpen(false)} />
+      <OnboardingTour
+        open={tourOpen}
+        onClose={() => {
+          setTourOpen(false);
+          if (user) markTourDone(user.id);
+        }}
+      />
     </div>
   );
 }
