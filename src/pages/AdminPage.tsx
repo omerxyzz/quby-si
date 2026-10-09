@@ -272,7 +272,19 @@ export function AdminPage() {
                 {new Date(log.ts).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
               </span>
               <span className="w-[70px] shrink-0 font-medium text-ink">{log.category}</span>
-              <span className="min-w-0 flex-1 truncate text-ink">{log.message}</span>
+              <span className="min-w-0 flex-1 truncate text-ink" title={log.meta ?? undefined}>
+                {log.message}
+                {(() => {
+                  try {
+                    const meta = log.meta ? (JSON.parse(log.meta) as { hata?: string }) : null;
+                    return meta?.hata ? (
+                      <span className="ml-1.5 text-coral-ink">· {meta.hata.slice(0, 90)}</span>
+                    ) : null;
+                  } catch {
+                    return null;
+                  }
+                })()}
+              </span>
               <span className="hidden shrink-0 tabular-nums text-ink-soft sm:block">{log.ip ?? ""}</span>
             </li>
           ))}
