@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# Sayfalara doğrudan erişim serbest (uygulama çalışır)
+Disallow: /api/
+
+Sitemap: https://quby.si/sitemap.xml

@@ -1,0 +1,13 @@
+{
+  "name": "Quby.si",
+  "short_name": "Quby",
+  "description": "Takvim, görevler, notlar ve yapay zekâ — kişisel verimlilik uygulaması",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F9FC",
+  "theme_color": "#7567F8",
+  "lang": "tr",
+  "icons": [
+    { "src": "/og-image.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
