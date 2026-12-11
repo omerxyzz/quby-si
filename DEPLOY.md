@@ -60,7 +60,7 @@ DATA_DIR=/data
 ADMIN_EMAILS=info@quby.si
 
 ENCRYPTION_KEY=BURAYA_64_KARAKTER_RASTGELE_HEX
-EVREN_API_KEY=evren_llm_pjhrZOQb6AGIGaweHSET23VYEAgxD5BNW8mnfjWI_Ak
+EVREN_API_KEY=evren_llm_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 SMTP_HOST=smtp.hostinger.com
 SMTP_PORT=465
